@@ -10,7 +10,7 @@ const DOWNLOADABLE_MIME_TYPES = new Set(['application/pdf', 'image/png', 'image/
 
 /** RFC 6266 / 5987 Content-Disposition that is always an attachment (never rendered inline by the browser). */
 export function buildContentDisposition(fileName: string): string {
-  const cleaned = fileName.replace(/[\r\n"\\]/g, '_');
+  const cleaned = [...fileName].map((ch) => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 || ch === '"' || ch === '\\' || ch === '/' ? '_' : ch)).join('');
   const ascii = cleaned.replace(/[^\x20-\x7e]/g, '_') || 'download';
   const encoded = encodeURIComponent(cleaned).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;

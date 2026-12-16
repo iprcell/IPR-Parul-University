@@ -212,7 +212,7 @@ export class AuthService {
           normalizedEmail,
           'Parul University IPR Portal — Registration Confirmation',
           `Hello ${normalizedFullName},\n\nYour registration for the Parul University Intellectual Property Rights (IPR) Portal was successful.\nAccount Type: ${role}\n\nYou may now sign in immediately using your institutional email and password.`,
-          `<p>Hello ${normalizedFullName},</p><p>Your registration for the <strong>Parul University Intellectual Property Rights (IPR) Portal</strong> was successful.</p><p><strong>Account Type:</strong> ${role}</p><p>You may now sign in immediately using your institutional email and password.</p>`
+          `<p>Hello ${escapeHtml(normalizedFullName)},</p><p>Your registration for the <strong>Parul University Intellectual Property Rights (IPR) Portal</strong> was successful.</p><p><strong>Account Type:</strong> ${role}</p><p>You may now sign in immediately using your institutional email and password.</p>`
         );
         confirmationEmailSent = true;
       } catch (err: unknown) {
@@ -348,7 +348,7 @@ export class AuthService {
           normalizedEmail,
           'Verify your Parul University IPR Portal Account',
           `Hello ${displayName},\n\nPlease verify your student registration for the Parul University Intellectual Property Rights (IPR) Portal by visiting the following link within 24 hours:\n\n${verificationLink}\n\nIf you did not request this verification email, please ignore this email.`,
-          `<p>Hello ${displayName},</p><p>Please verify your student registration for the <strong>Parul University Intellectual Property Rights (IPR) Portal</strong> by clicking the link below (valid for 24 hours):</p><p><a href="${verificationLink}" style="padding: 8px 16px; background-color: #0284c7; color: white; text-decoration: none; border-radius: 4px;">Verify Email</a></p><p>Or copy and paste this link into your browser:<br><code>${verificationLink}</code></p><p>If you did not request this verification email, please ignore this email.</p>`
+          `<p>Hello ${escapeHtml(displayName)},</p><p>Please verify your student registration for the <strong>Parul University Intellectual Property Rights (IPR) Portal</strong> by clicking the link below (valid for 24 hours):</p><p><a href="${verificationLink}" style="padding: 8px 16px; background-color: #0284c7; color: white; text-decoration: none; border-radius: 4px;">Verify Email</a></p><p>Or copy and paste this link into your browser:<br><code>${verificationLink}</code></p><p>If you did not request this verification email, please ignore this email.</p>`
         );
       } catch (err: unknown) {
         // Log delivery failure safely without exposing email, token, or token hash.
