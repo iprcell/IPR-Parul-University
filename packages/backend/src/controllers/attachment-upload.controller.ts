@@ -28,6 +28,18 @@ const ALLOWED_MIME_TYPES = new Set([
 const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov']);
 const VIDEO_MIME_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
 
+/**
+ * The first bytes of a PDF, PNG, JPEG or ZIP must match its extension, so a web page or program cannot be stored under
+ * a document name. Files are also virus scanned and always downloaded as attachments, so this is a second barrier.
+ */
+export function documentBytesMatchExtension(buf: Buffer, ext: string): boolean {
+  if (ext === '.pdf') return buf.subarray(0, 1024).includes('%PDF-', 0, 'latin1');
+  if (ext === '.png') return buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (ext === '.jpg' || ext === '.jpeg') return buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  if (ext === '.zip') return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && [[3, 4], [5, 6], [7, 8]].some(([x, y]) => buf[2] === x && buf[3] === y);
+  return true;
+}
+
 /** The first bytes must match the extension; the declared name and Content-Type are not trusted for video. */
 export function videoBytesMatchExtension(buf: Buffer, ext: string): boolean {
   if (ext === '.webm') return buf.length > 4 && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
@@ -241,6 +253,15 @@ export function uploadAttachmentContentHandler(
           code: 'UNSUPPORTED_MEDIA_TYPE',
           title: 'File Is Not A Video',
           detail: `The content of "${record.fileName}" does not look like a ${ext.slice(1).toUpperCase()} video, so it was not accepted.`
+        });
+      }
+
+      if (!VIDEO_EXTENSIONS.has(ext) && !documentBytesMatchExtension(fileBuffer, ext)) {
+        throw new AppError({
+          statusCode: 415,
+          code: 'UNSUPPORTED_MEDIA_TYPE',
+          title: 'File Content Does Not Match Its Type',
+          detail: `The content of "${record.fileName}" does not look like a ${ext.slice(1).toUpperCase()} file, so it was not accepted.`
         });
       }
 

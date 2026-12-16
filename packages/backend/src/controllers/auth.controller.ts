@@ -17,8 +17,20 @@ import { EmailService } from '../services/email.service.js';
 import {
   setSessionCookie,
   clearSessionCookie,
+  appendCookieHeader,
   SESSION_COOKIE_NAME
 } from '../utils/cookie.util.js';
+import {
+  LOGIN_ALERT_AFTER_FAILURES,
+  LOGIN_DEVICE_COOKIE_NAME,
+  LOGIN_DEVICE_MAX_AGE_SECONDS,
+  LoginThrottleStore,
+  issueLoginDevice,
+  loginAccountHash,
+  loginBucket,
+  sendLoginAlert
+} from '../services/login-protection.service.js';
+import { logger } from '../config/logger.config.js';
 import { recordAuthEvent } from './audit.controller.js';
 
 export function registerStudentHandler(
@@ -157,7 +169,13 @@ export function forgotPasswordHandler(
   };
 }
 
-export function resetPasswordHandler(dbPool?: Pool, authService: AuthService = new AuthService()) {
+export interface LoginProtection {
+  readonly store?: LoginThrottleStore;
+  readonly emailService?: EmailService;
+  readonly appBaseUrl: string;
+}
+
+export function resetPasswordHandler(dbPool?: Pool, authService: AuthService = new AuthService(), loginThrottle?: LoginThrottleStore) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!dbPool) {
@@ -167,6 +185,9 @@ export function resetPasswordHandler(dbPool?: Pool, authService: AuthService = n
       if (!parsed.success) throw parsed.error;
       const { response, userId, email } = await authService.resetPassword(dbPool, parsed.data);
       await recordAuthEvent(dbPool, 'AUTH_PASSWORD_CHANGED', email, userId, req.ip);
+      // The new password can be used at once, however many wrong guesses came before.
+      await loginThrottle?.clear(null, loginAccountHash(email))
+        .catch((err: unknown) => logger.error({ err }, 'Failed to clear sign-in delays after a password reset'));
       res.status(200).json(response);
     } catch (err) {
       next(err);
@@ -178,10 +199,12 @@ export function loginHandler(
   dbPool?: Pool,
   authService: AuthService = new AuthService(),
   csrfSecret?: string,
-  isProduction: boolean = false
+  isProduction: boolean = false,
+  protection?: LoginProtection
 ) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     let attemptedEmail = '';
+    let failures = 0;
     try {
       if (!dbPool) {
         throw new AppError({
@@ -207,11 +230,40 @@ export function loginHandler(
       }
       attemptedEmail = parseResult.data.email.trim().toLowerCase();
 
+      const throttle = protection?.store;
+      const account = loginAccountHash(attemptedEmail);
+      const device = (res.locals.loginDevice as string | null | undefined) ?? null;
+      const bucket = loginBucket(account, device);
+      if (throttle) {
+        const claim = await throttle.claim(bucket, account);
+        if (claim.waitSeconds > 0) {
+          res.setHeader('Retry-After', String(claim.waitSeconds));
+          throw new AppError({
+            statusCode: 429,
+            code: 'LOGIN_DELAYED',
+            title: 'Please Wait Before Trying Again',
+            detail: `Too many unsuccessful sign-in attempts. Please wait ${claim.waitSeconds} second${claim.waitSeconds === 1 ? '' : 's'} and try again.`
+          });
+        }
+        failures = claim.failures;
+      }
+
       const result = await authService.login(
         dbPool,
         parseResult.data,
         csrfSecret
       );
+
+      if (throttle) {
+        await throttle.clear(bucket, account)
+          .catch((err: unknown) => logger.error({ err }, 'Failed to reset the sign-in delay'));
+        const cookie = [
+          `${LOGIN_DEVICE_COOKIE_NAME}=${issueLoginDevice(account, csrfSecret, device ?? undefined)}`,
+          'Path=/api/v1/auth', 'HttpOnly', 'SameSite=Lax', `Max-Age=${LOGIN_DEVICE_MAX_AGE_SECONDS}`,
+          ...(isProduction ? ['Secure'] : [])
+        ].join('; ');
+        appendCookieHeader(res, cookie);
+      }
 
       await recordAuthEvent(dbPool, 'AUTH_LOGIN_SUCCESS', attemptedEmail, result.user.id, req.ip);
 
@@ -226,6 +278,10 @@ export function loginHandler(
     } catch (err) {
       if (attemptedEmail && err instanceof AppError && err.code === 'INVALID_CREDENTIALS') {
         await recordAuthEvent(dbPool, 'AUTH_LOGIN_FAILED', attemptedEmail, null, req.ip);
+        if (protection?.store && failures >= LOGIN_ALERT_AFTER_FAILURES) {
+          // Not awaited: the reply must take the same time whether or not the account exists.
+          void sendLoginAlert(protection.store, protection.emailService, protection.appBaseUrl, attemptedEmail, loginAccountHash(attemptedEmail));
+        }
       }
       next(err);
     }

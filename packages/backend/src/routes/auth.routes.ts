@@ -17,6 +17,7 @@ import { createCsrfBootstrapHandler } from '../controllers/csrf.controller.js';
 import { createRateLimiter } from '../middleware/rate-limiter.middleware.js';
 import { createOriginValidator } from '../middleware/origin-validator.middleware.js';
 import { createPreAuthCsrfMiddleware } from '../middleware/pre-auth-csrf.middleware.js';
+import { createLoginDeviceMiddleware, type LoginThrottleStore } from '../services/login-protection.service.js';
 
 export interface AuthRouterOptions {
   readonly dbPool?: Pool;
@@ -34,6 +35,7 @@ export interface AuthRouterOptions {
   readonly csrfRateLimitMax?: number;
   readonly csrfSecret: string;
   readonly isProduction?: boolean;
+  readonly loginThrottle?: LoginThrottleStore;
 }
 
 export function createAuthRouter(options: AuthRouterOptions): Router {
@@ -89,7 +91,19 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     code: 'PASSWORD_RESET_RATE_LIMIT_EXCEEDED'
   });
 
-  // Login and change-password are intentionally not rate limited (owner decision: no 15-minute login block).
+  // Login: failed attempts per IP per minute. Successful sign-ins do not count, so a shared campus address is not
+  // used up by people signing in. Each account also has its own growing delay (see login-protection.service).
+  // There is no 15-minute block and no account lock. Change-password needs a session and is not limited here.
+  const loginRateLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: options.loginRateLimitMax ?? 30,
+    message: 'Too many failed sign-in attempts from this network. Please wait a minute and try again.',
+    code: 'LOGIN_RATE_LIMIT_EXCEEDED',
+    countOnlyFailures: true,
+    // A browser that signed in to this account before is not held up by others on the same (campus) address.
+    // It still has its own growing delay, and the cookie cannot be used for any other account.
+    skip: (_req, res) => typeof res.locals.loginDevice === 'string'
+  });
 
   // Bootstrap pre-auth CSRF token & cookie
   router.get(
@@ -138,14 +152,20 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     originValidator,
     preAuthCsrfMiddleware,
     resetRateLimiter,
-    resetPasswordHandler(options.dbPool, options.authService)
+    resetPasswordHandler(options.dbPool, options.authService, options.loginThrottle)
   );
 
   router.post(
     '/login',
     originValidator,
     preAuthCsrfMiddleware,
-    loginHandler(options.dbPool, options.authService, options.csrfSecret, options.isProduction ?? false)
+    createLoginDeviceMiddleware(options.loginThrottle, options.csrfSecret),
+    loginRateLimiter,
+    loginHandler(options.dbPool, options.authService, options.csrfSecret, options.isProduction ?? false, {
+      store: options.loginThrottle,
+      emailService: options.emailService,
+      appBaseUrl: options.appBaseUrl
+    })
   );
 
   router.get(

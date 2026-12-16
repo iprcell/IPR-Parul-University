@@ -8,11 +8,13 @@ import {
   createPasswordChangeRequiredError
 } from '../utils/db-error.util.js';
 
-function escapeCsvField(value: unknown): string {
+export function escapeCsvField(value: unknown): string {
   if (value === null || value === undefined) {
     return '';
   }
-  const str = String(value);
+  let str = String(value);
+  // A cell that starts with = + - @ (or a tab/CR) is read by Excel as a formula; a leading apostrophe keeps it text.
+  if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
   if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }

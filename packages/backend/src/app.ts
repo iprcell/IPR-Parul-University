@@ -49,6 +49,7 @@ import { AntivirusScannerService } from './services/scanner.service.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { EmailService } from './services/email.service.js';
 import { AuthService } from './services/auth.service.js';
+import { DatabaseLoginThrottleStore, InMemoryLoginThrottleStore, type LoginThrottleStore } from './services/login-protection.service.js';
 import { BackendEnv, resolveAppBaseUrl } from './config/env.config.js';
 import { parseTrustProxy } from './utils/proxy.util.js';
 import path from 'node:path';
@@ -116,6 +117,7 @@ export interface CreateAppOptions {
   readonly loginRateLimitMax?: number;
   readonly csrfRateLimitMax?: number;
   readonly csrfSecret?: string;
+  readonly loginThrottle?: LoginThrottleStore;
   readonly trustProxy?: boolean | string | number | string[];
 }
 
@@ -415,7 +417,11 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     resendRateLimitMax: options?.resendRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 5),
     forgotRateLimitMax: options?.forgotRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 10),
     resetRateLimitMax: options?.resetRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 20),
-    loginRateLimitMax: options?.loginRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 5),
+    loginRateLimitMax: options?.loginRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 30),
+    // Kept in the database so restarting the backend does not reset it (migration 036).
+    loginThrottle: options?.loginThrottle ?? (env.NODE_ENV === 'test'
+      ? new InMemoryLoginThrottleStore()
+      : options?.dbPool ? new DatabaseLoginThrottleStore(options.dbPool) : undefined),
     csrfRateLimitMax: options?.csrfRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 30),
     csrfSecret,
     isProduction: env.NODE_ENV === 'production'

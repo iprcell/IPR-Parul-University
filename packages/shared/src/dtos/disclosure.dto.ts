@@ -161,7 +161,7 @@ export interface SubmissionResultDto {
 
 export const CreateAttachmentSchema = z.object({
   disclosureId: z.string().guid(),
-  fileName: z.string().min(1).max(255),
+  fileName: z.string().min(1).max(255).refine((v) => ![...v].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127), 'File name cannot contain control characters'),
   fileSizeBytes: z.number().int().positive(),
   mimeType: z.string().min(1).max(128),
   sha256Hash: z.string().regex(/^[0-9a-f]{64}$/i, 'Must be a 64-character hexadecimal SHA-256 hash'),
