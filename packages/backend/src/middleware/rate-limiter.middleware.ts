@@ -25,6 +25,10 @@ export interface RateLimiterOptions {
   maxRequests: number;
   message?: string;
   code?: string;
+  /** A request that ends below HTTP 400 is taken off the count again, so only failures add up. */
+  countOnlyFailures?: boolean;
+  /** A request for which this returns true is neither counted nor refused. */
+  skip?: (req: Request, res: Response) => boolean;
 }
 
 export interface RateLimiterInstance {
@@ -55,6 +59,10 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiterInsta
   }
 
   const middleware = (req: Request, res: Response, next: NextFunction): void => {
+    if (options.skip?.(req, res)) {
+      next();
+      return;
+    }
     // Resolve client IP: Express trust proxy settings govern whether req.ip inspects X-Forwarded-For
     const ip = req.ip || req.socket.remoteAddress || '127.0.0.1';
     const now = Date.now();
@@ -83,6 +91,13 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiterInsta
         title: 'Too Many Requests',
         detail: message
       }));
+    }
+
+    if (options.countOnlyFailures) {
+      const counted = entry;
+      res.on('finish', () => {
+        if (res.statusCode < 400) counted.count = Math.max(0, counted.count - 1);
+      });
     }
 
     next();

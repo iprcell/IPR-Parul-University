@@ -131,7 +131,7 @@ export default function LoginPage() {
         }
       } else if (res.status === 429) {
         setStatus('error');
-        setErrorMessage(data.detail || 'Too many login attempts from this IP. Please try again after 15 minutes.');
+        setErrorMessage(data.detail || 'Too many sign-in attempts. Please wait a moment and try again.');
       } else {
         setStatus('error');
         // The server's wording says "institutional", which would confuse an external user.
