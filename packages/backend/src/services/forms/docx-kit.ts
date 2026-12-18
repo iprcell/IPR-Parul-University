@@ -1,5 +1,5 @@
 import {
-  AlignmentType, BorderStyle, Document, ImageRun, Paragraph, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType, type FileChild
+  AlignmentType, BorderStyle, Document, ImageRun, Paragraph, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType, UnderlineType, type FileChild
 } from 'docx';
 import type { CaseFormData } from './model.js';
 
@@ -13,8 +13,19 @@ const NO_BORDERS = { top: NO_BORDER, bottom: NO_BORDER, left: NO_BORDER, right: 
 /** Usable width of an A4 page with 2 cm side margins, in twips. */
 export const PAGE_WIDTH = 9638;
 
-export const run = (text: string, o: { bold?: boolean; italics?: boolean; size?: number; underline?: boolean } = {}) =>
-  new TextRun({ text, font: FONT, size: o.size ?? SIZE, bold: o.bold, italics: o.italics, underline: o.underline ? {} : undefined });
+export const run = (
+  text: string,
+  o: { bold?: boolean; italics?: boolean; size?: number; underline?: boolean; strike?: boolean } = {}
+) =>
+  new TextRun({
+    text,
+    font: FONT,
+    size: o.size ?? SIZE,
+    bold: o.bold,
+    italics: o.italics,
+    underline: o.underline ? { type: UnderlineType.SINGLE } : undefined,
+    strike: o.strike
+  });
 
 export interface ParaOptions {
   bold?: boolean;
@@ -22,13 +33,20 @@ export interface ParaOptions {
   size?: number;
   align?: (typeof AlignmentType)[keyof typeof AlignmentType];
   before?: number;
+  lineSpacing?: number;
   after?: number;
+  strike?: boolean;
+  underline?: boolean;
 }
 
 export function para(text: string, o: ParaOptions = {}): Paragraph {
   return new Paragraph({
     alignment: o.align ?? AlignmentType.LEFT,
-    spacing: { before: o.before ?? 0, after: o.after ?? 80 },
+    spacing: {
+      before: o.before ?? 0,
+      after: o.after ?? 80,
+      line: o.lineSpacing ?? 360
+    },
     children: [run(text, o)]
   });
 }
@@ -59,6 +77,8 @@ export interface CellOptions {
   borders?: boolean;
   lines?: string[];
   children?: Paragraph[];
+  underline?: boolean;
+  noBorder?: boolean;
 }
 
 export function cell(text: string, o: CellOptions = {}): TableCell {
@@ -154,7 +174,11 @@ export function signatureParagraph(sig: { dataBase64: string } | null | undefine
 }
 
 /** The agent's block at the foot of a form: signature image, then name and IN/PA number. */
-export function agentSignBlock(data: CaseFormData, caption = 'Name and Sign of the Applicant’s Agent'): Paragraph[] {
+export function agentSignBlock(
+  data: CaseFormData,
+  caption = 'Name and Sign of the Applicant’s Agent',
+  includeDetails = true
+): Paragraph[] {
   const out: Paragraph[] = [];
   const sig = data.signature ? Buffer.from(data.signature.dataBase64, 'base64') : null;
   const info = sig ? imageInfo(sig) : null;
@@ -170,9 +194,9 @@ export function agentSignBlock(data: CaseFormData, caption = 'Name and Sign of t
   }
   const name = (data.agent.fullName ?? '').trim();
   const reg = (data.agent.registrationNumber ?? '').trim();
-  out.push(para(caption, { bold: true, align: AlignmentType.RIGHT, after: 20 }));
-  if (name) out.push(para(name, { align: AlignmentType.RIGHT, after: 20 }));
-  if (reg) out.push(para(reg, { align: AlignmentType.RIGHT, after: 120 }));
+  out.push(para(caption, { bold: true, align: AlignmentType.RIGHT, after: includeDetails ? 20 : 120 }));
+  if (includeDetails && name) out.push(para(name, { align: AlignmentType.RIGHT, after: 20 }));
+  if (includeDetails && reg) out.push(para(reg, { align: AlignmentType.RIGHT, after: 120 }));
   return out;
 }
 

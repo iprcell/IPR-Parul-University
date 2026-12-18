@@ -1,7 +1,7 @@
-import { AlignmentType, Packer, type FileChild } from 'docx';
+import { AlignmentType, Packer, Paragraph, Table, TableCell, TableRow, WidthType, VerticalAlign, type FileChild } from 'docx';
 import {
   addressee, agentSignBlock, blank, box, cell, dateLine, formHeader, labelRows, longDate, makeDocument, mixed,
-  PAGE_WIDTH, para, row, shortDate, signatureParagraph, table, tick
+  PAGE_WIDTH, para, row, run, shortDate, signatureParagraph, table, tick, type ParaOptions
 } from './docx-kit.js';
 import {
   applicantParty, checkForm, FORM_NUMBERS, inventorParties, inventorName, type CaseFormData, type FormNumber, type FormReadiness, type Party
@@ -27,20 +27,87 @@ function titleQuoted(data: CaseFormData): string {
   return title ? `“${title}”` : '“____________________”';
 }
 
-/** Cells for one person in the Form 1 applicant / inventor tables. */
+/** Cells for one person in the Form 1 applicant / inventor tables (single table, no nested box). */
 function personTable(heading: string, people: Array<{ party: Party; street: string }>): FileChild[] {
   const w = [2700, 1700, 1900, PAGE_WIDTH - 6300];
-  const rows = [row([cell('Name in Full', { width: w[0], bold: true, shade: true }), cell('Nationality', { width: w[1], bold: true, shade: true }),
-    cell('Country of Residence', { width: w[2], bold: true, shade: true }), cell(heading, { width: w[3], bold: true, shade: true })])];
+  const lw = 1150;
+  const vw = w[3] - lw;
+  const gridWidths = [w[0], w[1], w[2], lw, vw];
+
+  const rows: TableRow[] = [
+    new TableRow({
+      children: [
+        cell('Name in Full', { width: w[0], bold: true, shade: true }),
+        cell('Nationality', { width: w[1], bold: true, shade: true }),
+        cell('Country of Residence', { width: w[2], bold: true, shade: true }),
+        new TableCell({
+          width: { size: w[3], type: WidthType.DXA },
+          columnSpan: 2,
+          shading: { fill: 'E6E6E6', color: 'auto' },
+          children: [new Paragraph({ children: [run(heading, { bold: true })] })]
+        })
+      ]
+    })
+  ];
+
+  const spanCell = (text: string, width: number, bold = false) =>
+    new TableCell({
+      width: { size: width, type: WidthType.DXA },
+      rowSpan: 5,
+      verticalAlign: VerticalAlign.CENTER,
+      children: [
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [run(text.toUpperCase(), { bold })]
+        })
+      ]
+    });
+
+  const metaRow = (label: string, value: string) =>
+    new TableRow({
+      children: [
+        new TableCell({
+          width: { size: lw, type: WidthType.DXA },
+          children: [new Paragraph({ children: [run(label, { bold: true })] })]
+        }),
+        new TableCell({
+          width: { size: vw, type: WidthType.DXA },
+          children: [new Paragraph({ children: [run(value)] })]
+        })
+      ]
+    });
+
   for (const { party, street } of people) {
-    rows.push(row([cell(party.name, { width: w[0] }), cell(party.nationality, { width: w[1] }), cell(party.country, { width: w[2] }), cell(street, { width: w[3] })]));
-    const q = (PAGE_WIDTH) / 4;
-    rows.push(row([cell(`City: ${party.city}`, { width: q }), cell(`State: ${party.state}`, { width: q }), cell(`Country: ${party.country}`, { width: q }), cell(`Pin Code: ${party.pincode}`, { width: q })]));
+    rows.push(
+      new TableRow({
+        children: [
+          spanCell(t(party.name), w[0], true),
+          spanCell(t(party.nationality), w[1]),
+          spanCell(t(party.country), w[2]),
+          new TableCell({
+            width: { size: w[3], type: WidthType.DXA },
+            columnSpan: 2,
+            children: [new Paragraph({ children: [run(t(street).toUpperCase())] })]
+          })
+        ]
+      }),
+      metaRow('City', t(party.city).toUpperCase()),
+      metaRow('State', t(party.state).toUpperCase()),
+      metaRow('Country', t(party.country).toUpperCase()),
+      metaRow('Pin Code', t(party.pincode))
+    );
   }
-  return [table(rows, w)];
+
+  return [
+    new Table({
+      width: { size: PAGE_WIDTH, type: WidthType.DXA },
+      columnWidths: gridWidths,
+      rows
+    })
+  ];
 }
 
-const section = (text: string) => para(text, { bold: true, before: 200, after: 80 });
+const section = (text: string, o: ParaOptions = {}) => para(text, { bold: true, before: 200, after: 80, ...o });
 
 /** Rows that only carry headings (sections 8 to 11): printed empty because the portal files original applications only. */
 function emptyGrid(headers: string[]): FileChild {
@@ -67,11 +134,71 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
   out.push(table([row([cell(' ', { width: PAGE_WIDTH })])], [PAGE_WIDTH]));
 
   out.push(section('2. TYPE OF APPLICATION [Please tick (✔) at the appropriate category]'));
-  const tw = [PAGE_WIDTH / 3, PAGE_WIDTH / 3, PAGE_WIDTH - Math.floor(PAGE_WIDTH / 3) * 2];
-  out.push(table([
-    row([cell(`Ordinary ${tick(true)}`, { width: tw[0] }), cell(`Convention ${tick(false)}`, { width: tw[1] }), cell(`PCT-NP ${tick(false)}`, { width: tw[2] })]),
-    row([cell(`Divisional ${tick(false)}`, { width: tw[0] }), cell(`Patent of Addition ${tick(false)}`, { width: tw[1] }), cell(' ', { width: tw[2] })])
-  ], tw));
+
+  const subColWidth = Math.floor(PAGE_WIDTH / 6);
+  const subWidths = [
+    subColWidth,
+    subColWidth,
+    subColWidth,
+    subColWidth,
+    subColWidth,
+    PAGE_WIDTH - subColWidth * 5
+  ];
+  const topWidths = [
+    subWidths[0] + subWidths[1],
+    subWidths[2] + subWidths[3],
+    subWidths[4] + subWidths[5]
+  ];
+
+  const topHeaderCell = (label: string, checked: boolean, width: number, columnSpan: number) =>
+    new TableCell({
+      width: { size: width, type: WidthType.DXA },
+      columnSpan,
+      children: [
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [run(`${label} ${tick(checked)}`)]
+        })
+      ]
+    });
+
+  const subOptionCell = (label: string, checked: boolean, width: number) =>
+    new TableCell({
+      width: { size: width, type: WidthType.DXA },
+      children: [
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [run(`${label} ${tick(checked)}`)]
+        })
+      ]
+    });
+
+  out.push(
+    new Table({
+      width: { size: PAGE_WIDTH, type: WidthType.DXA },
+      columnWidths: subWidths,
+      rows: [
+        new TableRow({
+          children: [
+            topHeaderCell('Ordinary', true, topWidths[0], 2),
+            topHeaderCell('Convention', false, topWidths[1], 2),
+            topHeaderCell('PCT-NP', false, topWidths[2], 2)
+          ]
+        }),
+        new TableRow({
+          children: [
+            subOptionCell('Divisional', false, subWidths[0]),
+            subOptionCell('Patent of Addition', false, subWidths[1]),
+            subOptionCell('Divisional', false, subWidths[2]),
+            subOptionCell('Patent of Addition', false, subWidths[3]),
+            subOptionCell('Divisional', false, subWidths[4]),
+            subOptionCell('Patent of Addition', false, subWidths[5])
+          ]
+        })
+      ]
+    })
+  );
+
 
   out.push(section('3A. APPLICANT(S)'));
   out.push(...personTable('Address of the Applicant', [{ party: applicant, street: instituteStreet }]));
@@ -88,24 +215,43 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
   out.push(blank(60));
   out.push(...personTable('Address of the Inventor', inventors.map((party) => ({ party, street: party.street }))));
 
-  out.push(section(`5. TITLE OF THE INVENTION: ${titleQuoted(data)}`));
+  out.push(
+    new Paragraph({
+      alignment: AlignmentType.JUSTIFIED,
+      spacing: { before: 140, after: 60, line: 360 },
+      children: [
+        run('5. TITLE OF THE INVENTION: ', { bold: true }),
+        run(titleQuoted(data).toUpperCase())
+      ]
+    })
+  );
 
   out.push(section('6. AUTHORISED REGISTERED PATENT AGENT(S)'));
   const kw = [2200, PAGE_WIDTH - 2200];
   out.push(table([
     row([cell('IN/PA No.', { width: kw[0], bold: true }), cell(t(agent.registrationNumber), { width: kw[1] })]),
-    row([cell('Name', { width: kw[0], bold: true }), cell(t(agent.fullName), { width: kw[1] })]),
-    row([cell('Mobile No.', { width: kw[0], bold: true }), cell(t(agent.mobile), { width: kw[1] })])
+    row([cell('Name', { width: kw[0], bold: true }), cell(t(agent.fullName).toUpperCase(), { width: kw[1], bold: true })]),
+    row([cell('Mobile No.', { width: kw[0], bold: true }), cell(t(agent.mobile), { width: kw[1], bold: true })])
   ], kw));
+
+  const extraEmails = t(agent.email)
+    .split(/[\r\n,;]+/)
+    .map((s) => s.trim())
+    .filter((mail) => mail && mail.toLowerCase() !== 'iprcell@paruluniversity.ac.in');
+  const rightEmails = extraEmails.length > 0 ? extraEmails.join(', ') : 'ipr.cr4d@paruluniversity.ac.in';
+  const emailValue = `iprcell@paruluniversity.ac.in          ${rightEmails}`;
 
   out.push(section('7. ADDRESS FOR SERVICE OF APPLICATION IN INDIA'));
   out.push(table([
-    row([cell('Name', { width: kw[0], bold: true }), cell(t(agent.fullName), { width: kw[1] })]),
-    row([cell('Postal Address', { width: kw[0], bold: true }), cell(t(agent.addressForService), { width: kw[1] })]),
-    row([cell('Telephone No.', { width: kw[0], bold: true }), cell(' ', { width: kw[1] })]),
-    row([cell('Mobile No.', { width: kw[0], bold: true }), cell(t(agent.mobile), { width: kw[1] })]),
-    row([cell('Fax. No.', { width: kw[0], bold: true }), cell(' ', { width: kw[1] })]),
-    row([cell('E-mail ID', { width: kw[0], bold: true }), cell(t(agent.email), { width: kw[1] })])
+    row([cell('Name', { width: kw[0], bold: true }), cell(t(agent.fullName), { width: kw[1], bold: true })]),
+    row([
+      cell('Postal Address', { width: kw[0], bold: true }),
+      cell(t(agent.addressForService), { width: kw[1], bold: true })
+    ]),
+    row([cell('Telephone No.', { width: kw[0], bold: true }), cell(' ', { width: kw[1], bold: true })]),
+    row([cell('Mobile No.', { width: kw[0], bold: true }), cell(t(agent.mobile), { width: kw[1], bold: true })]),
+    row([cell('Fax. No.', { width: kw[0], bold: true }), cell(' ', { width: kw[1], bold: true })]),
+    row([cell('E-mail ID', { width: kw[0], bold: true }), cell(emailValue, { width: kw[1] })])
   ], kw));
 
   out.push(section('8. IN CASE OF APPLICATION CLAIMING PRIORITY OF APPLICATION FILED IN CONVENTION COUNTRY, PARTICULARS OF CONVENTION APPLICATION'));
@@ -126,10 +272,12 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
   out.push(table(
     data.inventors.map((_, i) => row([
       cell(`Date ${dated}`, { width: sw[0] }),
-      cell('', { width: sw[1], children: [
-        para('Signature(s) of Inventor(s)', { after: 20 }),
-        signatureParagraph(data.inventors[i].signatureImage, 150, 55, AlignmentType.LEFT) ?? para(' ', { before: 300, after: 20 })
-      ] }),
+      cell('', {
+        width: sw[1], children: [
+          para('Signature(s) of Inventor(s)', { after: 20 }),
+          signatureParagraph(data.inventors[i].signatureImage, 150, 55, AlignmentType.LEFT) ?? para(' ', { before: 300, after: 20 })
+        ]
+      }),
       cell(`Name: ${inventorName(data.inventors[i]).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`, { width: sw[2] })
     ])),
     sw
@@ -140,19 +288,21 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
   out.push(para('(a) Date:      (b) Signature:      (c) Name:'));
   out.push(para('(iii) Declaration by the Applicant(s)', { bold: true, before: 160, after: 40 }));
   out.push(para('I/We, the applicant(s) hereby declare(s) that: -'));
-  for (const line of [
-    'I am/We are in possession of the above-mentioned invention.',
-    'The provisional/complete specification relating to the invention is filed with this application.',
-    'The invention as disclosed in the specification uses the biological material from India and the necessary permission from the competent authority shall be submitted by me /us before the grant of patent to me/us.',
-    'There is no lawful ground of objection(s) to the grant of the Patent to me/ us.',
-    'I am /We are the true & first inventor(s).',
-    'I am /We are the assignee or legal representative of true & first inventor(s).',
-    'The application or each of the applications, particulars of which are given in Paragraph-8, was the first application in convention country/countries in respect of my/our invention(s).',
-    'I/We claim the priority from the above-mentioned application(s) filed in convention country/countries and state that no application for protection in respect of the invention had been made in a convention country before that date by me/us or by any person from which I/We derive the title.',
-    'My/our application in India is based on international application under Patent Cooperation Treaty (PCT) as mentioned in Paragraph-9.',
-    'The application is divided out of my/our application particulars of which is given in Paragraph-10 and pray that this application may be treated as deemed to have been filed on ____________. under section 16 of the Act.',
-    'The said invention is an improvement in or modification of the invention particulars of which are given in Para-11.'
-  ]) out.push(para(`${box(false)} ${line}`, { after: 60 }));
+  for (const [on, line] of [
+    [false, 'I am/We are in possession of the above-mentioned invention.'],
+    [true, 'The provisional/complete specification relating to the invention is filed with this application.'],
+    [false, 'The invention as disclosed in the specification uses the biological material from India and the necessary permission from the competent authority shall be submitted by me /us before the grant of patent to me/us.'],
+    [false, 'There is no lawful ground of objection(s) to the grant of the Patent to me/ us.'],
+    [true, 'I am /We are the true & first inventor(s).'],
+    [true, 'I am /We are the assignee or legal representative of true & first inventor(s).'],
+    [false, 'The application or each of the applications, particulars of which are given in Paragraph-8, was the first application in convention country/countries in respect of my/our invention(s).'],
+    [false, 'I/We claim the priority from the above-mentioned application(s) filed in convention country/countries and state that no application for protection in respect of the invention had been made in a convention country before that date by me/us or by any person from which I/We derive the title.'],
+    [false, 'My/our application in India is based on international application under Patent Cooperation Treaty (PCT) as mentioned in Paragraph-9.'],
+    [false, 'The application is divided out of my/our application particulars of which is given in Paragraph-10 and pray that this application may be treated as deemed to have been filed on ____________. under section 16 of the Act.'],
+    [false, 'The said invention is an improvement in or modification of the invention particulars of which are given in Para-11.']
+  ] as Array<[boolean, string]>) {
+    out.push(para(`${box(on)} ${line}`, { after: 60, lineSpacing: 360 }));
+  }
 
   out.push(section('13. FOLLOWING ARE THE ATTACHMENTS WITH THE APPLICATION'));
   const iw = [2400, 3600, 1500, PAGE_WIDTH - 7500];
@@ -172,9 +322,11 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
     [false, 'Translation of priority document/Specification/International Search Report/International Preliminary Report on Patentability.'],
     [true, 'Statement and Undertaking on Form 3'],
     [true, 'Declaration of inventorship on Form 5'],
-    [false, 'Power of Authority']
-  ] as Array<[boolean, string]>) out.push(para(`${box(on)} ${line}`, { after: 40 }));
-  out.push(para('Total fee Rs. ____________/-', { before: 120 }));
+    [true, 'Power of Authority']
+  ] as Array<[boolean, string]>) {
+    out.push(para(`${box(on)} ${line}`, { after: 40, lineSpacing: 360 }));
+  }
+  out.push(para(`Total fee Rs. ${1600}/-`, { before: 120 }));
   out.push(para('I/We hereby declare that to the best of my/our knowledge, information and belief the fact and matters stated herein are correct and I/We request that a patent may be granted to me/us for the said invention.'));
   out.push(para(dateLine(now)));
   out.push(...agentSignBlock(data, 'APPLICANT’S AGENT NAME AND SIGN'));
@@ -189,10 +341,10 @@ function buildForm3(data: CaseFormData, now: Date): FileChild[] {
     section('1. APPLICANT(S)'),
     applicantRows(data),
     blank(60),
-    para(`I/We, ${a.name || '____________________'}, the applicant(s) hereby declare(s):-`),
-    para('(i) that I/We have not made any application for the same/substantially the same invention outside India.'),
-    para('(ii) that I/We who have made this application No ____________ dated ____________ alone/jointly with ____________ have made for the same/substantially the same invention, application(s) for patent in the other countries, the particulars of which are given below:'),
-    section('2. PARTICULARS OF CORRESPONDING APPLICATIONS FILED OUTSIDE INDIA')
+    para(`I/We, ${a.name || '____________________'}, the applicant(s) hereby declare(s):-`, { align: AlignmentType.JUSTIFIED }),
+    para('(i) that I/We have not made any application for the same/substantially the same invention outside India.', { align: AlignmentType.JUSTIFIED }),
+    para('(ii) that I/We who have made this application No ____________ dated ____________ alone/jointly with ____________ have made for the same/substantially the same invention, application(s) for patent in the other countries, the particulars of which are given below:', { align: AlignmentType.JUSTIFIED }),
+    section('2. PARTICULARS OF CORRESPONDING APPLICATIONS FILED OUTSIDE INDIA', { align: AlignmentType.JUSTIFIED })
   ];
   const w = [1700, 1500, 1500, 1700, 1700, PAGE_WIDTH - 8100];
   out.push(table([
@@ -200,9 +352,9 @@ function buildForm3(data: CaseFormData, now: Date): FileChild[] {
     row(w.map((x) => cell(' ', { width: x })))
   ], w));
   out.push(
-    section('3. NAME AND ADDRESS OF THE ASSIGNEE'),
-    para('(iii) that the rights in the application(s) has/have been assigned to ____________________.'),
-    para('that I/We undertake that up to the date of grant of the patent by the Controller, I/We would keep him informed in writing the details regarding corresponding applications for patents filed outside India within six months from the date of filing of such application.'),
+    section('3. NAME AND ADDRESS OF THE ASSIGNEE', { align: AlignmentType.JUSTIFIED }),
+    para('(iii) that the rights in the application(s) has/have been assigned to ____________________.', { align: AlignmentType.JUSTIFIED }),
+    para('that I/We undertake that up to the date of grant of the patent by the Controller, I/We would keep him informed in writing the details regarding corresponding applications for patents filed outside India within six months from the date of filing of such application.', { align: AlignmentType.JUSTIFIED }),
     para(dateLine(now), { before: 120 }),
     section('4. To be signed by the applicant or his authorized registered patent agent.'),
     ...agentSignBlock(data, 'Name and Sign of the Applicant’s Agent'),
@@ -232,13 +384,13 @@ function buildForm5(data: CaseFormData, now: Date): FileChild[] {
     if (i < parties.length - 1) out.push(blank(60));
   });
   out.push(
-    section('3. DECLARATION TO BE GIVEN WHEN THE APPLICATION IN INDIA IS FILED BY THE APPLICANT(S) IN THE CONVENTION COUNTRY: -'),
-    para('We the applicant(s) in the convention country hereby declare that our right to apply for a patent in India is by way of assignment from the true and first inventor(s).'),
+    section('3. DECLARATION TO BE GIVEN WHEN THE APPLICATION IN INDIA IS FILED BY THE APPLICANT(S) IN THE CONVENTION COUNTRY: -', { align: AlignmentType.JUSTIFIED }),
+    para('We the applicant(s) in the convention country hereby declare that our right to apply for a patent in India is by way of assignment from the true and first inventor(s).', { align: AlignmentType.JUSTIFIED }),
     para(dateLine(now)),
-    ...agentSignBlock(data, 'Name and Sign of the Applicant’s Agent'),
-    section('4. STATEMENT (to be signed by the additional inventor(s) not mentioned in the application form)'),
-    para('I/We assent to the invention referred to in the above declaration, being included in the complete specification filed in pursuance of the stated application.'),
-    para('Dated this ……. day of ………..……, 20'),
+    ...agentSignBlock(data, 'Name and Sign of the Applicant’s Agent', false),
+    section('4. STATEMENT (to be signed by the additional inventor(s) not mentioned in the application form)', { strike: true, align: AlignmentType.JUSTIFIED }),
+    para('I/We assent to the invention referred to in the above declaration, being included in the complete specification filed in pursuance of the stated application.', { strike: true, align: AlignmentType.JUSTIFIED }),
+    para('Dated this ……. day of ………..……, 20', { strike: true }),
     ...addressee(CONTROLLER)
   );
   return out;
@@ -264,23 +416,99 @@ function buildForm18(data: CaseFormData, now: Date): FileChild[] {
   const number = t(data.applicationNumber) || '__________';
   const date = shortDate(data.filingDate) || '________________';
   const agent = data.agent;
+
+  const spacing15 = { line: 360, after: 80 };
+
   return [
-    ...formHeader(18, ['THE PATENTS ACT 1970', '(39 of 1970)', '&', 'The Patent Rules, 2003'], 'REQUEST/EXPRESS REQUEST FOR EXAMINATION OF APPLICATION FOR PATENT', '[Section 11-B & Rules 20(4)(ii), 24-B(1)(i)]'),
-    table([row([cell('', { width: PAGE_WIDTH, lines: ['(FOR OFFICE USE ONLY)', 'RQ. No:', 'Filing Date:', 'Amount of Fee Paid:          CBR No:', 'Signature:'] })])], [PAGE_WIDTH]),
-    section('1. APPLICANT(S)'),
+    ...formHeader(
+      18,
+      ['THE PATENTS ACT 1970', '(39 of 1970)', '&', 'The Patent Rules, 2003'],
+      'REQUEST/EXPRESS REQUEST FOR EXAMINATION OF APPLICATION FOR PATENT',
+      '[Section 11-B & Rules 20(4)(ii), 24-B(1)(i)]'
+    ),
+    table(
+      [
+        row([
+          cell('', {
+            width: PAGE_WIDTH,
+            lines: [
+              '(FOR OFFICE USE ONLY)',
+              'RQ. No:',
+              'Filing Date:',
+              'Amount of Fee Paid:          CBR No:',
+              'Signature:'
+            ]
+          })
+        ])
+      ],
+      [PAGE_WIDTH]
+    ),
+    section('1. APPLICANT(S)', { align: AlignmentType.JUSTIFIED }),
     applicantRows(data),
-    section('2. STATEMENT IN CASE OF REQUEST FOR EXAMINATION MADE BY THE APPLICANT(S)'),
-    para(`I/We, ${a.name || '____________________'} hereby request that our application for Patent No. ${number}, filed on ${date} for the invention titled ${titleQuoted(data)} shall be examined under Sections 12 and 13 of the Act.`),
+    section('2. STATEMENT IN CASE OF REQUEST FOR EXAMINATION MADE BY THE APPLICANT(S)', {
+      align: AlignmentType.JUSTIFIED
+    }),
+    new Paragraph({
+      alignment: AlignmentType.JUSTIFIED,
+      spacing: spacing15,
+      children: [
+        run('I/We, '),
+        run(a.name || '____________________', { bold: true, underline: true }),
+        run(`, hereby request that our application for Patent No. ${number}, filed on ${date} for the invention titled `),
+        run(titleQuoted(data), { bold: true, underline: true }),
+        run(' shall be examined under Sections 12 and 13 of the Act.')
+      ]
+    }),
     para('OR', { align: AlignmentType.CENTER, bold: true }),
-    para('I/We hereby make an express request that my/our application for patent no. __________ filed on __________ based on Patent Cooperation Treaty (PCT) application no. __________ dated __________ made in __________ country shall be examined under section 12 and 13 of the Act, immediately without waiting for the expiry of 31 months as specified in rule 20(4)(ii).'),
-    section('3. STATEMENT IN CASE OF REQUEST FOR EXAMINATION MADE BY ANY OTHER INTERESTED PERSON'),
-    para('I/We the interested person request for the examination of the application no. __________ dated __________ filed by the applicant __________ titled __________ under sections 12 and 13 of the Act.'),
-    para('As an evidence of my/our interest in the application for patent following documents are submitted.'),
-    para('(a) ____________'),
-    section('4. ADDRESS FOR SERVICE IN INDIA:'),
-    para(t(agent.addressForService)),
-    mixed([{ text: 'Mobile No.: ', bold: true }, { text: t(agent.mobile) }]),
-    mixed([{ text: 'Email: ', bold: true }, { text: t(agent.email) }]),
+    para(
+      'I/We hereby make an express request that my/our application for patent no. __________ filed on __________ based on Patent Cooperation Treaty (PCT) application no. __________ dated __________ made in __________ country shall be examined under section 12 and 13 of the Act, immediately without waiting for the expiry of 31 months as specified in rule 20(4)(ii).',
+      { align: AlignmentType.JUSTIFIED, strike: true }
+    ),
+    section('3. STATEMENT IN CASE OF REQUEST FOR EXAMINATION MADE BY ANY OTHER INTERESTED PERSON', {
+      align: AlignmentType.JUSTIFIED
+    }),
+    para(
+      'I/We the interested person request for the examination of the application no. __________ dated __________ filed by the applicant __________ titled __________ under sections 12 and 13 of the Act.',
+      { align: AlignmentType.JUSTIFIED }
+    ),
+    para(
+      'As an evidence of my/our interest in the application for patent following documents are submitted.',
+      { align: AlignmentType.JUSTIFIED }
+    ),
+    para('(a) ____________', { align: AlignmentType.JUSTIFIED }),
+    section('4. ADDRESS FOR SERVICE IN INDIA:', { align: AlignmentType.JUSTIFIED }),
+    ...t(agent.addressForService)
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map(
+        (line) =>
+          new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
+            spacing: { line: 360, after: 40 },
+            children: [run(line, { bold: true, underline: true })]
+          })
+      ),
+    new Paragraph({
+      spacing: { line: 360, after: 40 },
+      children: [
+        run('Mobile No.:', { bold: true }),
+        run(` ${t(agent.mobile)}`)
+      ]
+    }),
+    ...t(agent.email)
+      .split(/[\r\n,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map(
+        (mail, idx) =>
+          new Paragraph({
+            spacing: { line: 360, after: 40 },
+            children: [
+              ...(idx === 0 ? [run('Email: - ', { bold: true })] : [run('          ')]),
+              run(mail, { underline: true })
+            ]
+          })
+      ),
     para(dateLine(now), { before: 120 }),
     ...agentSignBlock(data, 'Name and Sign of the Applicant’s Agent'),
     ...addressee(['The Controller of Patents,', 'The Patent Office', 'At Mumbai/Delhi/Chennai/Kolkata'])
