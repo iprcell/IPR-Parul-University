@@ -1,6 +1,6 @@
 import { AlignmentType, Packer, Paragraph, Table, TableCell, TableRow, WidthType, VerticalAlign, type FileChild } from 'docx';
 import {
-  addressee, agentSignBlock, blank, box, cell, dateLine, formHeader, labelRows, longDate, makeDocument, mixed,
+  addressee, agentSignBlock, blank, box, cell, dateLine, formHeader, labelRows, longDate, makeDocument,
   PAGE_WIDTH, para, row, run, shortDate, signatureParagraph, table, tick, type ParaOptions
 } from './docx-kit.js';
 import {
