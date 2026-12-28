@@ -44,6 +44,11 @@ const full = (): CaseFormData => ({
     claims: '[CLAIM-1] An irrigation system.',
     abstract: 'Smart irrigation controller.',
     drawings: []
+  },
+  form26: {
+    stampPaper: { fileName: 'stamp.png', mimeType: 'image/png', dataBase64: Buffer.from('stamp').toString('base64') },
+    puSignatoryName: 'Geetika Madan',
+    puSignature: { fileName: 'pu.png', mimeType: 'image/png', dataBase64: Buffer.from('pu').toString('base64') }
   }
 });
 
@@ -298,7 +303,7 @@ describe('Forms API', () => {
     mockPool.query.mockResolvedValueOnce({ rows: [{ result: { ...full(), signature: null } }] });
     const res = await get(`/api/v1/patents/${patentId}/forms`);
     expect(res.status).toBe(200);
-    expect(res.body.forms.map((f: { form: number }) => f.form)).toEqual([1, 2, 3, 5, 9, 18]);
+    expect(res.body.forms.map((f: { form: number }) => f.form)).toEqual([1, 2, 3, 5, 9, 18, 26]);
     expect(res.body.forms[0].missing).toContain('Patent agent: signature image');
     expect(res.body.case.trackingNumber).toBe('IPR-202612001-T1T');
     expect(mockPool.query.mock.calls[0][1][2]).toBeNull();

@@ -33,7 +33,12 @@ export const RecordPatentStageTransitionSchema = z.object({
   toStage: z.enum(PATENT_STAGES, {
     error: () => `toStage must be one of: ${PATENT_STAGES.join(', ')}`
   }),
-  transitionReason: z.string().trim().min(1, 'A note explaining the stage change is required').max(2000)
+  transitionReason: z.string().trim().min(1, 'A note explaining the stage change is required').max(2000),
+  applicationNumber: z.string().trim().max(100).optional(),
+  filingDate: z.string().trim().max(30).optional(),
+  publicationNumber: z.string().trim().max(100).optional(),
+  publicationDate: z.string().trim().max(30).optional(),
+  hearingAt: z.string().trim().max(50).optional()
 }).strict();
 
 export type RecordPatentStageTransitionInputDto = z.infer<typeof RecordPatentStageTransitionSchema>;

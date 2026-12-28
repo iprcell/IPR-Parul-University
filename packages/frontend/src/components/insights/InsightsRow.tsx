@@ -43,7 +43,7 @@ export function JourneyTracker({ role }: { role: 'Student' | 'Faculty' }) {
         <ul className="space-y-4">
           {state.items.slice(0, 3).map((item) => (
             <li key={item.disclosureId} data-testid={`journey-${item.disclosureId}`}>
-              <p className="font-semibold text-gray-900 truncate">{item.trackingNumber ? `${item.trackingNumber} · ` : ''}{item.title}</p>
+              <p className="font-semibold text-gray-900 truncate">{item.trackingNumber ? `${item.trackingNumber} · ` : ''}<span className="uppercase">{item.title}</span></p>
               {item.currentStage
                 ? <div className="mt-2"><StageTrack stage={item.currentStage} testId={`journey-track-${item.disclosureId}`} /></div>
                 : <p className="mt-1 text-gray-500" data-testid={`journey-waiting-${item.disclosureId}`}>Submitted. Waiting for the IPR Cell to assign a Legal officer.</p>}

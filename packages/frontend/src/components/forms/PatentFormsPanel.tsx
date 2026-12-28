@@ -6,6 +6,7 @@ import { DetailCard } from '../disclosures/SubmissionDetails';
 import { postJson } from '../workflow/api';
 import { CasePartiesModal } from './CasePartiesModal';
 import { Form2EditorModal } from './Form2EditorModal';
+import { Form26Modal } from './Form26Modal';
 import { PublicationDetails } from './PublicationDetails';
 
 interface FormReadiness { form: number; title: string; missing: string[]; manual: string[] }
@@ -34,6 +35,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
   const [error, setError] = useState('');
   const [open, setOpen] = useState<number | null>(null);
   const [form2Open, setForm2Open] = useState(false);
+  const [form26Open, setForm26Open] = useState(false);
   const [partiesOpen, setPartiesOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -131,6 +133,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
               type="button"
               onClick={() => setPartiesOpen(true)}
               data-testid="edit-case-parties"
+              title="Add or update inventors, applicants, and Form 1 signatures for this case"
               className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
             >
               <Users className="w-3.5 h-3.5" />
@@ -158,12 +161,24 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                           type="button"
                           onClick={() => setForm2Open(true)}
                           data-testid="form2-edit-button"
+                          title="Open Form 2 Complete Specification editor (Technical Field, Background, Summary, Claims, Abstract, Drawings)"
                           className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
                         >
                           <FileEdit className="w-3.5 h-3.5" /> {ready ? 'Edit Form 2' : 'Create Form 2'}
                         </button>
                       )}
-                      <a href={`/api/bff/patents/${encodeURIComponent(patentId)}/forms/${f.form}/download`} data-testid={`form-download-${f.form}`} className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Download className="w-3.5 h-3.5" /> Word</a>
+                      {f.form === 26 && (
+                        <button
+                          type="button"
+                          onClick={() => setForm26Open(true)}
+                          data-testid="form26-edit-button"
+                          title="Upload Stamp Paper and Parul University signatory signature for Form 26"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
+                        >
+                          <FileEdit className="w-3.5 h-3.5" /> {ready ? 'Edit Form 26' : 'Create Form 26'}
+                        </button>
+                      )}
+                      <a href={`/api/bff/patents/${encodeURIComponent(patentId)}/forms/${f.form}/download`} data-testid={`form-download-${f.form}`} title={`Download Form ${f.form} as a pre-filled ${f.form === 26 ? 'PDF' : 'Word (.docx)'} document`} className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Download className="w-3.5 h-3.5" /> {f.form === 26 ? 'PDF' : 'Word'}</a>
                     </div>
                   </div>
                   {open === f.form && !ready && (
@@ -185,6 +200,15 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
               patentId={patentId}
               csrfToken={csrfToken}
               onClose={() => setForm2Open(false)}
+              onSaved={() => { void load(); }}
+            />
+          )}
+          {form26Open && (
+            <Form26Modal
+              patentId={patentId}
+              csrfToken={csrfToken}
+              modeOfFiling={state.modeOfFiling}
+              onClose={() => setForm26Open(false)}
               onSaved={() => { void load(); }}
             />
           )}

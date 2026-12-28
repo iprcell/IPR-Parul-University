@@ -6,6 +6,7 @@ import {
   SetFilingDetailsSchema,
   SaveForm2SpecificationSchema,
   SaveCasePartiesSchema,
+  ImportPastPatentSchema,
   SIGNATURE_MAX_BYTES,
   FORM2_DRAWING_MAX_BYTES
 } from '@ipr/shared';
@@ -39,11 +40,28 @@ export function listInstitutesHandler(dbPool?: Pool) {
     try {
       const pool = requireContext(dbPool, req);
       const includeInactive = req.query.includeInactive === 'true';
-      const result = await pool.query<{ result: unknown }>(
-        'SELECT public.list_institutes_v1($1::jsonb, $2::boolean) AS result',
-        [JSON.stringify(req.assertion), includeInactive]
+      const result = await pool.query<{ isActive: boolean }>(
+        `SELECT * FROM public.list_institutes_ordered_v1()`
       );
-      res.status(200).json({ success: true, institutes: result.rows[0]?.result ?? [] });
+      const institutes = includeInactive ? result.rows : result.rows.filter((r) => r.isActive);
+      res.status(200).json({ success: true, institutes });
+    } catch (err) {
+      next(mapGatewayError(err, 'institute'));
+    }
+  };
+}
+
+/** POST /api/v1/institutes/reorder  { ids: string[] } */
+export function reorderInstitutesHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((x: unknown): x is string => typeof x === 'string') : [];
+      if (ids.length === 0) {
+        throw new AppError({ statusCode: 400, code: 'VALIDATION_FAILED', title: 'Validation Failed', detail: 'ids array is required.' });
+      }
+      await pool.query('SELECT public.reorder_institutes_v1($1::uuid[])', [ids]);
+      res.status(200).json({ success: true });
     } catch (err) {
       next(mapGatewayError(err, 'institute'));
     }
@@ -348,6 +366,24 @@ export function saveCasePartiesHandler(dbPool?: Pool) {
       res.status(200).json({ success: true });
     } catch (err) {
       next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** POST /api/v1/patents/import */
+export function importPastPatentHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const body = ImportPastPatentSchema.safeParse(req.body);
+      if (!body.success) throw body.error;
+      const result = await pool.query<{ out: Record<string, unknown> }>(
+        'SELECT public.import_past_patent_v1($1::jsonb, $2::jsonb) AS out',
+        [JSON.stringify(req.assertion), JSON.stringify(body.data)]
+      );
+      res.status(201).json({ success: true, imported: result.rows[0]?.out ?? null });
+    } catch (err) {
+      next(mapGatewayError(err, 'patent'));
     }
   };
 }

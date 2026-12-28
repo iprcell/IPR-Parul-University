@@ -16,6 +16,7 @@ import { AttachmentsCard, DetailCard as Card, DetailRow as Row, InventionDetails
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
 import { HearingCard } from '../../../../components/workflow/HearingCard';
+import { FerReplyCard } from '../../../../components/workflow/FerReplyCard';
 import { StageChat } from '../../../../components/workflow/StageChat';
 import { PatentFormsPanel } from '../../../../components/forms/PatentFormsPanel';
 import { useWorkflow } from '../../../../components/workflow/useWorkflow';
@@ -55,6 +56,7 @@ export default function AdminDisclosureDetailPage() {
   const [banner, setBanner] = useState('');
   const [assignMode, setAssignMode] = useState<LegalAssignmentMode | null>(null);
   const [showStageDialog, setShowStageDialog] = useState(false);
+  const [stageTarget, setStageTarget] = useState<import('@ipr/shared/stages').PatentStage | undefined>(undefined);
 
   const load = useCallback(async () => {
     setError('');
@@ -159,16 +161,29 @@ export default function AdminDisclosureDetailPage() {
                 <Row label="Current stage" value={data.patent ? <StatusBadge status={data.patent.currentStage} size="sm" /> : <span data-testid="detail-no-case" className="text-gray-500">Starts at Cell Review when you assign Legal</span>} />
                 {data.patent && <Row label="Stage last changed" value={fmtDate(data.patent.updatedAt)} />}
               </dl>
-              {data.patent && <div className="mt-3"><StageTrack stage={data.patent.currentStage} testId="admin-stage-track" /></div>}
+              {data.patent && (
+                <div className="mt-3">
+                  <StageTrack
+                    stage={data.patent.currentStage}
+                    testId="admin-stage-track"
+                    onSelectStage={caseOpen ? (s) => { setStageTarget(s); setShowStageDialog(true); } : undefined}
+                  />
+                </div>
+              )}
             </Card>
 
             {data.patent && workflow && (
               <>
                 <CellReviewPanel patentId={data.patent.id} workflow={workflow} csrfToken={csrf} onDecided={done} />
-                <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
+                {data.patent.currentStage === 'FER' && (
+                  <FerReplyCard patentId={data.patent.id} csrfToken={csrf} canEdit onChanged={() => done('FER Reply updated.')} />
+                )}
+                {(data.patent.currentStage === 'HEARING' || data.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
+                  <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
+                )}
               </>
             )}
-            {data.patent && <PatentFormsPanel patentId={data.patent.id} csrfToken={csrf} />}
+            {data.patent && data.disclosure.trackingNumber && <PatentFormsPanel patentId={data.patent.id} csrfToken={csrf} />}
             {data.patent && <StageChat disclosureId={data.disclosure.id} csrfToken={csrf} allowView />}
 
             <InventionDetailsCard title={data.disclosure.title} form={data.form} disclosureId={data.disclosure.id} testId="admin-invention-card" />
@@ -208,7 +223,14 @@ export default function AdminDisclosureDetailPage() {
         <LegalAssignmentDialog mode={assignMode} disclosure={{ id: data.disclosure.id, title: data.disclosure.title }} legalOfficers={data.legalOfficers} csrfToken={csrf} onClose={() => setAssignMode(null)} onCompleted={done} />
       )}
       {data?.patent && showStageDialog && (
-        <StageTransitionDialog patent={data.patent} title={data.disclosure.title} csrfToken={csrf} onClose={() => setShowStageDialog(false)} onCompleted={done} />
+        <StageTransitionDialog
+          patent={data.patent}
+          title={data.disclosure.title}
+          csrfToken={csrf}
+          initialStage={stageTarget}
+          onClose={() => { setShowStageDialog(false); setStageTarget(undefined); }}
+          onCompleted={(m) => { setStageTarget(undefined); done(m); }}
+        />
       )}
     </PortalShell>
   );

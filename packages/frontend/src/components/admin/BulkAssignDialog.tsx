@@ -94,7 +94,7 @@ export function BulkAssignDialog({ disclosures, legalOfficers, csrfToken, onClos
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <ul className="max-h-32 overflow-y-auto p-3 bg-gray-50 rounded-xl border border-canvas-line space-y-0.5" data-testid="bulk-selected">
-              {disclosures.map((d) => <li key={d.id} className="text-gray-800">{d.title}</li>)}
+              {disclosures.map((d) => <li key={d.id} className="text-gray-800 uppercase">{d.title}</li>)}
             </ul>
 
             <fieldset>

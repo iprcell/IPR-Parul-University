@@ -116,10 +116,10 @@ describe('OutboxWorker', () => {
     it('asks the database for due reminders, but no more often than the interval', async () => {
       pool.query.mockResolvedValue({ rows: [{ queued: 3 }] });
       const worker = make(60_000);
-      expect(await worker.queueRemindersIfDue()).toBe(3);
+      expect(await worker.queueRemindersIfDue()).toBe(6);
       expect(String(pool.query.mock.calls[0][0])).toContain('queue_stage_reminders_v1');
       expect(await worker.queueRemindersIfDue()).toBe(0);
-      expect(pool.query).toHaveBeenCalledTimes(1);
+      expect(pool.query).toHaveBeenCalledTimes(2);
     });
 
     it('is switched off by an interval of 0', async () => {

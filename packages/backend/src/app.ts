@@ -33,7 +33,8 @@ import {
   adminTakeoverDisclosureLegalHandler,
   getDisclosureLegalAssignmentHistoryHandler,
   assignPatentLegalOfficerHandler,
-  listPatentApplicationsHandler
+  listPatentApplicationsHandler,
+  listUpcomingHearingsHandler
 } from './controllers/legal.controller.js';
 import { listMyPatentTrackingHandler } from './controllers/tracking.controller.js';
 import {
@@ -80,6 +81,7 @@ import {
 import {
   listInstitutesHandler,
   saveInstituteHandler,
+  reorderInstitutesHandler,
   getAgentProfileHandler,
   saveAgentProfileHandler,
   uploadAgentSignatureHandler,
@@ -92,7 +94,8 @@ import {
   deleteForm2DrawingHandler,
   getCasePartiesHandler,
   saveCasePartiesHandler,
-  uploadPartySignatureHandler
+  uploadPartySignatureHandler,
+  importPastPatentHandler
 } from './controllers/forms-foundation.controller.js';
 import { downloadDossierHandler } from './controllers/dossier.controller.js';
 import { listPatentReportHandler, exportPatentReportHandler, getPublicationDetailsHandler, setPublicationDetailsHandler } from './controllers/patent-report.controller.js';
@@ -103,7 +106,24 @@ import {
 import {
   listLibraryHandler, getLibraryDocumentHandler, getLibraryFileHandler, saveLibraryDocumentHandler, uploadLibraryFileHandler, deleteLibraryDocumentHandler
 } from './controllers/library.controller.js';
-import { listCaseFormsHandler, downloadCaseFormHandler } from './controllers/forms.controller.js';
+import {
+  listCaseFormsHandler,
+  downloadCaseFormHandler,
+  getForm26Handler,
+  saveForm26Handler,
+  uploadForm26AssetHandler,
+  deleteForm26AssetHandler,
+  uploadForm26ApplicantSignatureHandler,
+  deleteForm26ApplicantSignatureHandler,
+  getFerReplyHandler,
+  uploadFerReplyHandler,
+  downloadFerReplyHandler,
+  deleteFerReplyHandler,
+  listStageDocumentsHandler,
+  uploadStageDocumentHandler,
+  downloadStageDocumentHandler,
+  deleteStageDocumentHandler
+} from './controllers/forms.controller.js';
 
 export interface CreateAppOptions {
   readonly nonceStore?: INonceStore;
@@ -197,8 +217,15 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     }
   }));
 
-  // Form 2 drawing images (migration 037): raw PNG/JPEG bytes, up to 5 MB
-  app.use('/api/v1/patents/:id/form2/drawings', express.raw({
+  // Form 2 drawing images & Form 26 stamp paper / PU signature: raw PNG/JPEG bytes, up to 6 MB
+  app.use([
+    '/api/v1/patents/:id/form2/drawings',
+    '/api/v1/patents/:id/form26/stamp-paper',
+    '/api/v1/patents/:id/form26/pu-signature',
+    '/api/v1/patents/:id/form26/applicant-signature',
+    '/api/v1/patents/:id/fer-reply',
+    '/api/v1/patents/:id/stage-documents'
+  ], express.raw({
     type: () => true,
     limit: '6mb',
     verify: (req: Request, _res: Response, buf: Buffer) => {
@@ -343,6 +370,7 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.get('/patents', listPatentApplicationsHandler(options?.dbPool));
   protectedApiRouter.post('/patents', createPatentApplicationHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/assign-legal', assignPatentLegalOfficerHandler(options?.dbPool));
+  protectedApiRouter.get('/admin/hearings', listUpcomingHearingsHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/stage-transition', recordPatentStageTransitionHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id', getPatentApplicationHandler(options?.dbPool));
 
@@ -360,6 +388,7 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   // Institutes, patent-agent profile and case filing details (migration 022)
   protectedApiRouter.get('/institutes', listInstitutesHandler(options?.dbPool));
   protectedApiRouter.post('/institutes', saveInstituteHandler(options?.dbPool));
+  protectedApiRouter.post('/institutes/reorder', reorderInstitutesHandler(options?.dbPool));
   protectedApiRouter.get('/agent-profile', getAgentProfileHandler(options?.dbPool));
   protectedApiRouter.put('/agent-profile', saveAgentProfileHandler(options?.dbPool));
   protectedApiRouter.get('/agent-profile/signature', getAgentSignatureHandler(options?.dbPool));
@@ -373,12 +402,29 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.get('/patents/:id/parties', getCasePartiesHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/parties', saveCasePartiesHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/parties/signature', uploadPartySignatureHandler(options?.dbPool, scannerService));
+  protectedApiRouter.post('/patents/import', importPastPatentHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/publication-details', getPublicationDetailsHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/publication-details', setPublicationDetailsHandler(options?.dbPool));
   protectedApiRouter.get('/reports/patents', listPatentReportHandler(options?.dbPool));
   protectedApiRouter.post('/reports/patents/export', exportPatentReportHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/forms', listCaseFormsHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/forms/:form/download', downloadCaseFormHandler(options?.dbPool, quarantineStorage));
+  protectedApiRouter.get('/patents/:id/form26', getForm26Handler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/form26', saveForm26Handler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/form26/stamp-paper', uploadForm26AssetHandler('stampPaper', options?.dbPool, scannerService));
+  protectedApiRouter.post('/patents/:id/form26/pu-signature', uploadForm26AssetHandler('puSignature', options?.dbPool, scannerService));
+  protectedApiRouter.post('/patents/:id/form26/stamp-paper/delete', deleteForm26AssetHandler('stampPaper', options?.dbPool));
+  protectedApiRouter.post('/patents/:id/form26/pu-signature/delete', deleteForm26AssetHandler('puSignature', options?.dbPool));
+  protectedApiRouter.post('/patents/:id/form26/applicant-signature', uploadForm26ApplicantSignatureHandler(options?.dbPool, scannerService));
+  protectedApiRouter.post('/patents/:id/form26/applicant-signature/delete', deleteForm26ApplicantSignatureHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/fer-reply', getFerReplyHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/fer-reply', uploadFerReplyHandler(options?.dbPool, scannerService));
+  protectedApiRouter.get('/patents/:id/fer-reply/download', downloadFerReplyHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/fer-reply/delete', deleteFerReplyHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/stage-documents', listStageDocumentsHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/stage-documents', uploadStageDocumentHandler(options?.dbPool, scannerService));
+  protectedApiRouter.get('/patents/:id/stage-documents/:docType/download', downloadStageDocumentHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/stage-documents/:docType/delete', deleteStageDocumentHandler(options?.dbPool));
 
   // Submitter tracking (migration 018): own disclosures and current patent stage
   protectedApiRouter.get('/tracking/mine', listMyPatentTrackingHandler(options?.dbPool));

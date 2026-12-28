@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import type { PatentWorkflowDto } from '@ipr/shared';
 import { DetailCard } from '../disclosures/SubmissionDetails';
+import { DateTimePicker } from '../ui/DateTimePicker';
 import { postJson } from './api';
 import { describeCountdown, formatHearing, toLocalInputValue } from './countdown';
 
@@ -85,7 +86,7 @@ export function HearingCard({ patentId, workflow, csrfToken, canSet, onChanged }
         <form onSubmit={save} className="space-y-3" data-testid="hearing-form">
           <label className="block">
             <span className="block font-semibold text-gray-700 mb-1">Hearing date and time</span>
-            <input type="datetime-local" value={value} min={toLocalInputValue(new Date())} onChange={(e) => setValue(e.target.value)} data-testid="hearing-input" className="w-full px-3 py-2 border border-gray-300 rounded-xl" />
+            <DateTimePicker value={value} onChange={setValue} disablePast testId="hearing-input" />
           </label>
           <label className="block">
             <span className="block font-semibold text-gray-700 mb-1">Notes (optional)</span>

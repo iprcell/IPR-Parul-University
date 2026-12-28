@@ -196,7 +196,7 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                       <span className="text-gray-300">•</span>
                       <span className="text-gray-500">Last updated {fmtDate(item.stageUpdatedAt)}</span>
                     </div>
-                    <h3 className="text-sm font-bold text-gray-900">{item.title}</h3>
+                    <h3 className="text-sm font-bold text-gray-900 uppercase">{item.title}</h3>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">

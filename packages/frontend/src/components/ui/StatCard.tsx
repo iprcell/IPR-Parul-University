@@ -67,7 +67,7 @@ export function StatCard({
   return (
     <div
       onClick={onClick}
-      className={`bg-white rounded-xl border p-5 shadow-sm transition-all duration-200 ${
+      className={`h-full bg-white rounded-xl border p-5 shadow-sm transition-all duration-200 ${
         scheme.border
       } ${onClick ? 'cursor-pointer hover:shadow-md' : ''}`}
     >

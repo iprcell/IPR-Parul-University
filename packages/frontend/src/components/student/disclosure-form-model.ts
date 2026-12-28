@@ -546,8 +546,9 @@ export function validateStep(form: FormState, step: number, pending: PendingFile
       if (!inv.lastName.trim()) e[`inventor-${i}-lastName`] = 'Last name is required';
       if (!inv.email.trim()) e[`inventor-${i}-email`] = 'Email is required';
       else if (!EMAIL_RE.test(inv.email.trim())) e[`inventor-${i}-email`] = 'Enter a valid email address';
-      if (!inv.mobile.trim()) e[`inventor-${i}-mobile`] = 'Mobile number is required';
-      else if (!/^\+?[0-9][0-9\s-]{6,18}$/.test(inv.mobile.trim())) e[`inventor-${i}-mobile`] = 'Enter a valid mobile number';
+      const digitsOnly = inv.mobile.replace(/^\+\d{1,4}\s*/, '').replace(/\D/g, '');
+      if (!digitsOnly) e[`inventor-${i}-mobile`] = 'Mobile number is required';
+      else if (digitsOnly.length !== 10) e[`inventor-${i}-mobile`] = 'Mobile number must be exactly 10 digits';
       const hasSignature = inv.signature !== null || pending.some((p) => p.target.kind === 'signature' && p.target.inventorId === inv.id);
       if (!hasSignature) e[`inventor-${i}-signature`] = 'Signature upload is required';
       // Every form needs each inventor's postal address and nationality.

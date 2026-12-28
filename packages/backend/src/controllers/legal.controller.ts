@@ -202,6 +202,46 @@ export function recordPatentStageTransitionHandler(dbPool?: Pool) {
       const applicationId = requireUuidParam(req.params.id, 'Patent application');
       const data = parseBodyOrThrow(RecordPatentStageTransitionSchema, req.body);
 
+      if (data.toStage === 'HEARING' && data.hearingAt?.trim()) {
+        const parsed = new Date(data.hearingAt.trim());
+        if (Number.isNaN(parsed.getTime()) || parsed.getTime() < Date.now()) {
+          throw new AppError({
+            statusCode: 400,
+            code: 'VALIDATION_ERROR',
+            title: 'Invalid Hearing Date',
+            detail: 'Hearing Date & Time cannot be in the past.'
+          });
+        }
+      }
+
+      if (data.toStage === 'PUBLISHING' || data.toStage === 'FER' || data.toStage === 'HEARING' || data.toStage === 'GRANTED') {
+        try {
+          await pool.query(
+            `SELECT public.save_stage_transition_details_v1($1::uuid, $2::varchar, $3::text, $4::date, $5::text, $6::date, $7::timestamptz)`,
+            [
+              applicationId,
+              data.toStage,
+              data.applicationNumber?.trim() || null,
+              data.filingDate?.trim() || null,
+              data.publicationNumber?.trim() || null,
+              data.publicationDate?.trim() || null,
+              data.hearingAt?.trim() || null
+            ]
+          );
+        } catch (dbErr: unknown) {
+          const msg = dbErr instanceof Error ? dbErr.message : '';
+          if (msg.includes('required') || msg.includes('must be uploaded')) {
+            throw new AppError({
+              statusCode: 400,
+              code: 'VALIDATION_ERROR',
+              title: 'Stage Requirements Missing',
+              detail: msg
+            });
+          }
+          throw dbErr;
+        }
+      }
+
       const result = await pool.query<{ history_id: string }>(
         'SELECT public.record_patent_stage_transition_v2($1::jsonb, $2::uuid, $3::varchar, $4::text) AS history_id',
         [assertionJson, applicationId, data.toStage, data.transitionReason]
@@ -374,6 +414,30 @@ export function assignPatentLegalOfficerHandler(dbPool?: Pool) {
       });
     } catch (err: unknown) {
       mapLegalControllerError(err, next, 'PATENT_FORBIDDEN');
+    }
+  };
+}
+
+export function listUpcomingHearingsHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { pool } = requireGatewayContext(dbPool, req, 'Administrator session required.');
+      const result = await pool.query<{
+        patentId: string;
+        disclosureId: string;
+        title: string;
+        applicationNumber: string | null;
+        trackingNumber: string | null;
+        hearingAt: string;
+        hearingNotes: string | null;
+        assignedLegalOfficerId: string | null;
+        assignedLegalOfficerName: string | null;
+      }>(
+        `SELECT * FROM public.list_upcoming_hearings_v1()`
+      );
+      res.status(200).json({ success: true, hearings: result.rows });
+    } catch (err: unknown) {
+      mapLegalControllerError(err, next, 'PATENT_ACCESS_DENIED');
     }
   };
 }
