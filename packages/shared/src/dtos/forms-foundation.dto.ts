@@ -130,3 +130,23 @@ export const SaveCasePartiesSchema = z.object({
   inventors: z.array(CasePartySchema).min(1, 'At least one inventor is required').max(50)
 }).strict();
 export type SaveCasePartiesDto = z.infer<typeof SaveCasePartiesSchema>;
+
+export const PAST_PATENT_STAGES = ['FILING', 'PUBLISHING', 'FER', 'HEARING', 'GRANTED'] as const;
+
+export const ImportPastPatentSchema = z.object({
+  applicationNumber: z.string().trim().min(1, 'Application number is required').max(128),
+  title: z.string().trim().min(1, 'Title is required').max(500),
+  stage: z.enum(PAST_PATENT_STAGES).default('PUBLISHING'),
+  modeOfFiling: z.enum(['Parul University', 'SSIP', 'Personal']).default('Parul University'),
+  filingDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional().default(''),
+  publicationNumber: z.string().trim().max(128).optional().default(''),
+  publicationDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional().default(''),
+  grantNumber: z.string().trim().max(128).optional().default(''),
+  grantDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional().default(''),
+  applicantName: z.string().trim().max(500).optional().default(''),
+  assigneeName: z.string().trim().max(500).optional().default(''),
+  sourceProofUrl: z.string().trim().max(2000).optional().default(''),
+  assignedLegalOfficerId: z.string().guid().nullable().optional().default(null),
+  inventors: z.array(CasePartySchema).min(1, 'At least one inventor is required').max(50)
+}).strict();
+export type ImportPastPatentDto = z.infer<typeof ImportPastPatentSchema>;

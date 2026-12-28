@@ -69,7 +69,7 @@ function hrefFor(role: CalendarRole, e: CalendarEvent): string | null {
 export function CalendarWidget({ role }: { role: CalendarRole }) {
   const today = useMemo(() => new Date(), []);
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
-  const [selected, setSelected] = useState<string | null>(istDay(today.toISOString()));
+  const [selected, setSelected] = useState<string | null>(null);
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   const load = useCallback(async (year: number, month: number) => {
@@ -128,10 +128,24 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
           const events = byDay.get(key) ?? [];
           const kinds = Array.from(new Set(events.map((e) => categoryOf(e) as CategoryKey)));
           return (
-            <button key={key} type="button" onClick={() => setSelected(key)} data-testid={`calendar-day-${key}`} aria-pressed={selected === key}
-              className={`h-10 rounded-lg border flex flex-col items-center justify-center ${selected === key ? 'border-primary-500 bg-primary-50' : key === todayKey ? 'border-primary-300 bg-primary-50' : 'border-transparent hover:bg-gray-50'}`}>
-              <span className={key === todayKey ? 'font-bold text-brand' : 'text-gray-700'}>{d}</span>
-              <span className="flex gap-0.5 h-1.5">{kinds.map((k) => <span key={k} className={`w-1.5 h-1.5 rounded-full ${DOT[k]}`} />)}</span>
+            <button key={key} type="button" onClick={() => setSelected((prev) => (prev === key ? null : key))} data-testid={`calendar-day-${key}`} aria-pressed={selected === key}
+              className={`h-11 rounded-lg border flex items-center justify-center relative ${selected === key ? 'border-primary-500 bg-primary-50' : key === todayKey ? 'border-primary-300 bg-primary-50/60' : 'border-transparent hover:bg-gray-50'}`}>
+              <span className="relative w-9 h-9 flex items-center justify-center">
+                <span className={`text-[11px] leading-none z-10 ${key === todayKey ? 'font-bold text-brand' : 'text-gray-700'}`}>{d}</span>
+                {kinds.slice(0, 8).map((k, idx) => {
+                  const count = Math.min(kinds.length, 8);
+                  const angle = (idx / count) * 2 * Math.PI - Math.PI / 2;
+                  const x = 50 + Math.cos(angle) * 41;
+                  const y = 50 + Math.sin(angle) * 41;
+                  return (
+                    <span
+                      key={k}
+                      style={{ left: `${x}%`, top: `${y}%` }}
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full ${DOT[k]}`}
+                    />
+                  );
+                })}
+              </span>
             </button>
           );
         })}
@@ -142,7 +156,8 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
         <li className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-primary-300 bg-primary-50" />Today</li>
       </ul>
 
-      <div className="mt-3 border-t border-gray-100 pt-3" data-testid="calendar-day-events">
+      {selected !== null && (
+        <div className="mt-3 border-t border-gray-100 pt-3" data-testid="calendar-day-events">
         {state.kind === 'loading' ? <p className="text-gray-500">Loading…</p> : !selected ? <p className="text-gray-500">Pick a day to see what happened or is scheduled.</p> : dayEvents.length === 0 ? (
           <p className="text-gray-500" data-testid="calendar-none">Nothing on this day.</p>
         ) : (
@@ -154,7 +169,7 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
                   <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${DOT[categoryOf(e) as CategoryKey]}`} />
                   <span className="min-w-0">
                     <span className="block font-semibold text-gray-900">{describeEvent(e)}</span>
-                    <span className="block text-gray-600 truncate">{e.trackingNumber ? `${e.trackingNumber} · ` : ''}{e.title}</span>
+                    <span className="block text-gray-600 truncate">{e.trackingNumber ? `${e.trackingNumber} · ` : ''}<span className="uppercase">{e.title}</span></span>
                     {e.kind === 'HEARING' && e.notes ? <span className="block text-gray-500">{e.notes}</span> : null}
                     {href ? <Link href={href} className="text-brand font-semibold">Open</Link> : null}
                   </span>
@@ -163,7 +178,8 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
             })}
           </ul>
         )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

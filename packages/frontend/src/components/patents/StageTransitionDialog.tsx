@@ -2,42 +2,110 @@
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { DateTimePicker } from '../ui/DateTimePicker';
 import { ALLOWED_STAGE_TRANSITIONS, PATENT_STAGE_LABELS, isPatentStage, nextPatentStage, type PatentStage } from '@ipr/shared/stages';
 
 interface Props {
   patent: { id: string; currentStage: string };
   title: string;
   csrfToken: string;
+  initialStage?: PatentStage;
   onClose: () => void;
   onCompleted: (message: string) => void;
 }
 
 /** Move a patent case to its next stage, or close it as Rejected / Abandoned. */
-export function StageTransitionDialog({ patent, title, csrfToken, onClose, onCompleted }: Props) {
+export function StageTransitionDialog({ patent, title, csrfToken, initialStage, onClose, onCompleted }: Props) {
   const allowed: readonly PatentStage[] = isPatentStage(patent.currentStage) ? ALLOWED_STAGE_TRANSITIONS[patent.currentStage] : [];
   const forward = isPatentStage(patent.currentStage) ? nextPatentStage(patent.currentStage) : null;
-  const [toStage, setToStage] = useState<PatentStage | ''>(forward ?? allowed[0] ?? '');
+  const [toStage, setToStage] = useState<PatentStage | ''>(
+    initialStage && allowed.includes(initialStage) ? initialStage : (forward ?? allowed[0] ?? '')
+  );
   const [note, setNote] = useState('');
+  const [applicationNumber, setApplicationNumber] = useState('');
+  const [filingDate, setFilingDate] = useState('');
+  const [publicationNumber, setPublicationNumber] = useState('');
+  const [publicationDate, setPublicationDate] = useState('');
+  const [hearingAt, setHearingAt] = useState('');
+  const [paymentDoc, setPaymentDoc] = useState<File | null>(null);
+  const [publishedDoc, setPublishedDoc] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const closing = toStage === 'REJECTED' || toStage === 'ABANDONED';
+
+  const needsFilingDetails = patent.currentStage === 'FILING' && toStage === 'PUBLISHING';
+  const needsPubDetails = patent.currentStage === 'PUBLISHING' && toStage === 'FER';
+  const needsHearingDate = toStage === 'HEARING';
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     if (!toStage || !allowed.includes(toStage)) { setError('Choose the next stage.'); return; }
     if (!note.trim()) { setError('Add a short note explaining this change.'); return; }
+    if (needsFilingDetails && (!applicationNumber.trim() || !filingDate.trim())) {
+      setError('Application Number and Filing Date are required after completing the Filing stage.');
+      return;
+    }
+    if (needsPubDetails && (!publicationNumber.trim() || !publicationDate.trim())) {
+      setError('Publication Number and Publication Date are required after completing the Publishing stage.');
+      return;
+    }
+    if (needsHearingDate && !hearingAt.trim()) {
+      setError('Hearing Date & Time is required when moving to Hearing stage.');
+      return;
+    }
+    if (needsHearingDate && new Date(hearingAt).getTime() < Date.now()) {
+      setError('Hearing Date & Time cannot be in the past.');
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
+      const payload: Record<string, string> = { toStage, transitionReason: note.trim() };
+      if (needsFilingDetails) {
+        payload.applicationNumber = applicationNumber.trim();
+        payload.filingDate = filingDate.trim();
+      } else if (needsPubDetails) {
+        payload.publicationNumber = publicationNumber.trim();
+        payload.publicationDate = publicationDate.trim();
+      } else if (needsHearingDate) {
+        payload.hearingAt = new Date(hearingAt).toISOString();
+      }
       const res = await fetch(`/api/bff/patents/${patent.id}/stage-transition`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
         credentials: 'include',
-        body: JSON.stringify({ toStage, transitionReason: note.trim() })
+        body: JSON.stringify(payload)
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.detail || data.message || 'Could not change the stage.'); return; }
+
+      const docToUpload = needsFilingDetails ? paymentDoc : needsPubDetails ? publishedDoc : null;
+      const docType = needsFilingDetails ? 'PAYMENT_RECEIPT' : needsPubDetails ? 'PUBLISHED_PATENT' : null;
+      if (docToUpload && docType) {
+        try {
+          const bytes = await docToUpload.arrayBuffer();
+          const docRes = await fetch(`/api/bff/patents/${patent.id}/stage-documents?docType=${docType}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': docToUpload.type || 'application/octet-stream',
+              'X-File-Name': docToUpload.name,
+              'X-CSRF-Token': csrfToken
+            },
+            credentials: 'include',
+            body: bytes
+          });
+          if (!docRes.ok) {
+            const docErr = await docRes.json().catch(() => ({}));
+            onCompleted(`Moved "${title}" to ${PATENT_STAGE_LABELS[toStage]}, but document upload failed: ${docErr.detail || docErr.message || docRes.status}.`);
+            return;
+          }
+        } catch {
+          onCompleted(`Moved "${title}" to ${PATENT_STAGE_LABELS[toStage]}, but document upload failed.`);
+          return;
+        }
+      }
+
       onCompleted(`Moved "${title}" to ${PATENT_STAGE_LABELS[toStage]}.`);
     } catch {
       setError('Network error while changing the stage.');
@@ -64,6 +132,48 @@ export function StageTransitionDialog({ patent, title, csrfToken, onClose, onCom
               {allowed.map((s) => <option key={s} value={s}>{s === forward ? `${PATENT_STAGE_LABELS[s]} (next stage)` : `Close as ${PATENT_STAGE_LABELS[s]}`}</option>)}
             </select>
           </div>
+          {needsFilingDetails && (
+            <div className="space-y-3 p-3 rounded-xl bg-gray-50 border border-gray-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="stage-app-number" className="block font-semibold text-gray-700 mb-1">Application Number *</label>
+                  <input id="stage-app-number" type="text" required value={applicationNumber} onChange={(e) => setApplicationNumber(e.target.value)} placeholder="e.g. 202621012345" className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+                </div>
+                <div>
+                  <label htmlFor="stage-filing-date" className="block font-semibold text-gray-700 mb-1">Filing Date *</label>
+                  <input id="stage-filing-date" type="date" required value={filingDate} onChange={(e) => setFilingDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="stage-payment-doc" className="block font-semibold text-gray-700 mb-1">Payment Receipt / Filing Document (PDF / Word / Image)</label>
+                <input id="stage-payment-doc" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={(e) => setPaymentDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
+              </div>
+            </div>
+          )}
+          {needsPubDetails && (
+            <div className="space-y-3 p-3 rounded-xl bg-gray-50 border border-gray-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="stage-pub-number" className="block font-semibold text-gray-700 mb-1">Publication Number *</label>
+                  <input id="stage-pub-number" type="text" required value={publicationNumber} onChange={(e) => setPublicationNumber(e.target.value)} placeholder="e.g. 202621012345 A" className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+                </div>
+                <div>
+                  <label htmlFor="stage-pub-date" className="block font-semibold text-gray-700 mb-1">Publication Date *</label>
+                  <input id="stage-pub-date" type="date" required value={publicationDate} onChange={(e) => setPublicationDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="stage-published-doc" className="block font-semibold text-gray-700 mb-1">Published Patent Document (PDF / Word / Image)</label>
+                <input id="stage-published-doc" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={(e) => setPublishedDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
+              </div>
+            </div>
+          )}
+          {needsHearingDate && (
+            <div className="p-3 rounded-xl bg-gray-50 border border-gray-200">
+              <label htmlFor="stage-hearing-at" className="block font-semibold text-gray-700 mb-1">Hearing Date &amp; Time *</label>
+              <DateTimePicker id="stage-hearing-at" value={hearingAt} onChange={setHearingAt} disablePast />
+            </div>
+          )}
           <div>
             <label htmlFor="stage-note" className="block font-semibold text-gray-700 mb-1">Note *</label>
             <textarea id="stage-note" data-testid="stage-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-xl" />

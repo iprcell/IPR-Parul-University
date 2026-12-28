@@ -1,4 +1,5 @@
 import { AlignmentType, Packer, Paragraph, Table, TableCell, TableRow, WidthType, VerticalAlign, type FileChild } from 'docx';
+import PDFDocument from 'pdfkit';
 import {
   addressee, agentSignBlock, blank, box, cell, center, dateLine, formHeader, labelRows, longDate, makeDocument,
   makeSectionedDocument, PAGE_WIDTH, pageBreak, para, row, run, shortDate, signatureParagraph, table, tick, type DocumentSectionInput, type ParaOptions
@@ -751,8 +752,105 @@ function buildForm2Sections(data: CaseFormData, now: Date): DocumentSectionInput
   ];
 }
 
+function buildForm26(data: CaseFormData, now: Date): FileChild[] {
+  const out: FileChild[] = [];
+  if (data.form26?.stampPaper?.dataBase64) {
+    const stampImg = signatureParagraph({ dataBase64: data.form26.stampPaper.dataBase64 }, 540, 740, AlignmentType.CENTER);
+    if (stampImg) {
+      out.push(stampImg, pageBreak());
+    }
+  }
+
+  const applicants = applicantParties(data);
+  const w = [3200, 1800, PAGE_WIDTH - 5000];
+  const applicantTable = table(
+    [
+      row([
+        cell('APPLICANT(S)', { width: w[0], bold: true, align: AlignmentType.CENTER }),
+        cell('NATIONALITY', { width: w[1], bold: true, align: AlignmentType.CENTER }),
+        cell('ADDRESS OF THE APPLICANT', { width: w[2], bold: true, align: AlignmentType.CENTER })
+      ]),
+      ...applicants.map((a) =>
+        row([
+          cell(a.name, { width: w[0], align: AlignmentType.CENTER }),
+          cell(a.nationality, { width: w[1], align: AlignmentType.CENTER }),
+          cell(a.address, { width: w[2], align: AlignmentType.CENTER })
+        ])
+      )
+    ],
+    w
+  );
+
+  const agentName = t(data.agent.fullName) || 'PARIKH MAULESH HITESHBHAI';
+  const agentReg = t(data.agent.registrationNumber) || 'IN/PA-4465';
+  const agentAddr =
+    t(data.agent.addressForService) ||
+    'Mr Maulesh H Parikh, RDC IPR CELL, PIMSR (Medical Building) Parul University, P.O., Limda Village, Waghodia Road, 391760 Vadodara and VRAJRAJ IP – (COPYRIGHT HUB), C-33 Meghdoot Society, Behind Mehta Girls Hostel, Vrundavan Char Rasta, Waghodia Road, Vadodara, Gujarat, INDIA';
+
+  out.push(
+    center('Neither Legalization nor Notarization Required', { bold: true, size: 18, after: 140 }),
+    center('FORM-26', { bold: true, size: 22, after: 40 }),
+    center('THE PATENTS ACT, 1970', { size: 20, after: 40 }),
+    center('(39 of 1970)', { size: 20, after: 40 }),
+    center('AND', { size: 20, after: 40 }),
+    center('THE PATENTS RULES, 2003', { size: 20, after: 60 }),
+    center('FORM FOR AUTHORISATION OF A PATENT AGENT/OR ANY PERSON IN A MATTER OR PROCEEDING UNDER THE ACT', {
+      bold: true,
+      size: 20,
+      after: 40
+    }),
+    center('(See Sections 127 and 132; Rule 135)', { size: 20, after: 140 }),
+    para('We,', { after: 120 }),
+    applicantTable,
+    blank(140),
+    para(
+      `hereby authorize ${agentName} (${agentReg}), Registered Patent Agents; having an address, ${agentAddr}`,
+      { align: AlignmentType.JUSTIFIED, after: 140 }
+    ),
+    para(
+      'To act on my/our behalf in connection with do all acts, deeds and things in connection with and incidental to filing and prosecution of Indian Patent Applications before the Controller of Patents or the Government of India, in all matters connected with THE PATENTS ACT, 1970 proceedings, applications, petitions, oppositions and rectifications, notices, request for renewal maintenance, petitions of registrations of any',
+      { align: AlignmentType.JUSTIFIED, after: 140 }
+    ),
+    para(
+      'license, mortgage, assignment transfer or other interest in respect thereof, restoration of patent, or change in name, address or address for service, and in general to do all acts or things (including appointment of a substitute or substitutes) as the said Agent(s) may deem necessary or expedient and request that all notices, requisitions and communications relating thereto may be sent to such person at the above address unless otherwise specified.',
+      { align: AlignmentType.JUSTIFIED, after: 120 }
+    ),
+    pageBreak(),
+    center('Neither Legalization nor Notarization Required', { bold: true, size: 18, after: 140 }),
+    para('We, hereby revoke all previous authorizations, if any, in respect of same matter or proceeding.', { after: 120 }),
+    para('We, hereby assent to the action already taken by the said person in the above matter.', { after: 120 }),
+    para(dateLine(now), { after: 160 }),
+    para("Applicant's Sign", { bold: true, after: 120 })
+  );
+
+  for (const a of applicants) {
+    const isPu = a.name.toLowerCase().includes('parul university');
+    if (isPu && data.form26?.puSignature?.dataBase64) {
+      const puSig = signatureParagraph({ dataBase64: data.form26.puSignature.dataBase64 }, 140, 48, AlignmentType.LEFT);
+      if (puSig) out.push(puSig);
+      out.push(para(t(data.form26?.puSignatoryName) || 'Geetika Madan', { bold: true, after: 30 }));
+    }
+    out.push(para(a.name, { bold: true, after: 100 }));
+  }
+
+  out.push(blank(140));
+  const agentSign = signatureParagraph(data.signature, 150, 50, AlignmentType.RIGHT);
+  out.push(
+    para('Approved By,', { bold: true, align: AlignmentType.RIGHT, after: 80 }),
+    ...(agentSign ? [agentSign] : []),
+    para(`Name: - ${t(data.agent.fullName) || 'Maulesh H Parikh'}`, { align: AlignmentType.RIGHT, after: 40 }),
+    para(`Applicant's Agent (${agentReg})`, { align: AlignmentType.RIGHT, after: 140 }),
+    para('To', { after: 20 }),
+    para('The Controller of Patents,', { after: 20 }),
+    para('The Patent Office', { after: 20 }),
+    para('at MUMBAI/NEW DELHI/ KOLKATA/CHENNAI', { after: 20 })
+  );
+
+  return out;
+}
+
 const BUILDERS: Record<Exclude<FormNumber, 2>, (data: CaseFormData, now: Date) => FileChild[]> = {
-  1: buildForm1, 3: buildForm3, 5: buildForm5, 9: buildForm9, 18: buildForm18
+  1: buildForm1, 3: buildForm3, 5: buildForm5, 9: buildForm9, 18: buildForm18, 26: buildForm26
 };
 
 export async function buildFormDocx(form: FormNumber, data: CaseFormData, now: Date = new Date()): Promise<Buffer> {
@@ -760,6 +858,167 @@ export async function buildFormDocx(form: FormNumber, data: CaseFormData, now: D
     ? makeSectionedDocument('Form 2', buildForm2Sections(data, now), { pageNumbers: true })
     : makeDocument(`Form ${form}`, BUILDERS[form](data, now));
   return Packer.toBuffer(doc);
+}
+
+export async function buildForm26Pdf(data: CaseFormData, now: Date = new Date()): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 50 });
+    const chunks: Buffer[] = [];
+    doc.on('data', (c: Buffer) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    if (data.form26?.stampPaper?.dataBase64) {
+      try {
+        const stampBuf = Buffer.from(data.form26.stampPaper.dataBase64, 'base64');
+        doc.image(stampBuf, 24, 24, { fit: [547, 794], align: 'center', valign: 'center' });
+        doc.addPage();
+      } catch {
+        // Ignore invalid image bytes
+      }
+    }
+
+    const headerRule = () => {
+      doc.font('Times-Bold').fontSize(9).text('Neither Legalization nor Notarization Required', { align: 'center' });
+      doc.moveTo(50, doc.y + 3).lineTo(545, doc.y + 3).lineWidth(1).stroke();
+      doc.moveDown(1);
+    };
+
+    headerRule();
+    doc.font('Times-Bold').fontSize(12).text('FORM-26', { align: 'center' });
+    doc.font('Times-Roman').fontSize(11).text('THE PATENTS ACT, 1970', { align: 'center' });
+    doc.text('(39 of 1970)', { align: 'center' });
+    doc.text('AND', { align: 'center' });
+    doc.text('THE PATENTS RULES, 2003', { align: 'center' });
+    doc.moveDown(0.3);
+    doc.font('Times-Bold').fontSize(11).text(
+      'FORM FOR AUTHORISATION OF A PATENT AGENT/OR ANY PERSON IN A MATTER OR PROCEEDING UNDER THE ACT',
+      { align: 'center' }
+    );
+    doc.font('Times-Roman').fontSize(11).text('(See Sections 127 and 132; Rule 135)', { align: 'center' });
+    doc.moveDown(0.8);
+    doc.text('We,', { align: 'left' });
+    doc.moveDown(0.6);
+
+    const applicants = applicantParties(data);
+    const colX = [50, 220, 320];
+    const colW = [170, 100, 225];
+    const drawRow = (cols: string[], bold: boolean) => {
+      doc.font(bold ? 'Times-Bold' : 'Times-Roman').fontSize(10);
+      const heights = cols.map((c, idx) => doc.heightOfString(c, { width: colW[idx] - 12 }));
+      const rowH = Math.max(...heights, 18) + 12;
+      const y = doc.y;
+      cols.forEach((c, idx) => {
+        doc.rect(colX[idx], y, colW[idx], rowH).stroke();
+        doc.text(c, colX[idx] + 6, y + 6, { width: colW[idx] - 12, align: 'center' });
+      });
+      doc.y = y + rowH;
+    };
+
+    drawRow(['APPLICANT(S)', 'NATIONALITY', 'ADDRESS OF THE APPLICANT'], true);
+    for (const a of applicants) {
+      drawRow([a.name, a.nationality, a.address], false);
+    }
+
+    doc.x = 50;
+    doc.moveDown(1);
+    const agentName = t(data.agent.fullName) || 'PARIKH MAULESH HITESHBHAI';
+    const agentReg = t(data.agent.registrationNumber) || 'IN/PA-4465';
+    const agentAddr =
+      t(data.agent.addressForService) ||
+      'Mr Maulesh H Parikh, RDC IPR CELL, PIMSR (Medical Building) Parul University, P.O., Limda Village, Waghodia Road, 391760 Vadodara and VRAJRAJ IP – (COPYRIGHT HUB), C-33 Meghdoot Society, Behind Mehta Girls Hostel, Vrundavan Char Rasta, Waghodia Road, Vadodara, Gujarat, INDIA';
+
+    doc.font('Times-Roman').fontSize(11).text(
+      `hereby authorize ${agentName} (${agentReg}), Registered Patent Agents; having an address, ${agentAddr}`,
+      50,
+      doc.y,
+      { width: 495, align: 'justify', lineGap: 3 }
+    );
+    doc.moveDown(0.7);
+    doc.text(
+      'To act on my/our behalf in connection with do all acts, deeds and things in connection with and incidental to filing and prosecution of Indian Patent Applications before the Controller of Patents or the Government of India, in all matters connected with THE PATENTS ACT, 1970 proceedings, applications, petitions, oppositions and rectifications, notices, request for renewal maintenance, petitions of registrations of any',
+      50,
+      doc.y,
+      { width: 495, align: 'justify', lineGap: 3 }
+    );
+    doc.moveDown(0.7);
+    doc.text(
+      'license, mortgage, assignment transfer or other interest in respect thereof, restoration of patent, or change in name, address or address for service, and in general to do all acts or things (including appointment of a substitute or substitutes) as the said Agent(s) may deem necessary or expedient and request that all notices, requisitions and communications relating thereto may be sent to such person at the above address unless otherwise specified.',
+      50,
+      doc.y,
+      { width: 495, align: 'justify', lineGap: 3 }
+    );
+
+    doc.moveDown(0.7);
+    doc.font('Times-Roman').fontSize(11);
+    doc.text('We, hereby revoke all previous authorizations, if any, in respect of same matter or proceeding.', 50, doc.y, { width: 495 });
+    doc.moveDown(0.6);
+    doc.text('We, hereby assent to the action already taken by the said person in the above matter.');
+    doc.moveDown(0.6);
+    doc.text(dateLine(now));
+    doc.moveDown(1.5);
+    doc.font('Times-Bold').text("Applicant's Sign");
+    doc.moveDown(0.8);
+
+    for (let i = 0; i < applicants.length; i += 2) {
+      const pair = applicants.slice(i, i + 2);
+      const rowTopY = doc.y;
+      let maxRowBottom = rowTopY;
+
+      pair.forEach((a, colIdx) => {
+        const colXPos = colIdx === 0 ? 50 : 300;
+        const isPu = a.name.toLowerCase().includes('parul university');
+        const sigData = isPu
+          ? data.form26?.puSignature?.dataBase64
+          : data.form26?.applicantSignatures?.[a.name]?.dataBase64;
+        const rowHasAnySig = pair.some((p) => {
+          const pIsPu = p.name.toLowerCase().includes('parul university');
+          return pIsPu
+            ? Boolean(data.form26?.puSignature?.dataBase64)
+            : Boolean(data.form26?.applicantSignatures?.[p.name]?.dataBase64);
+        });
+        let curY = rowTopY;
+        if (sigData) {
+          try {
+            const sigBuf = Buffer.from(sigData, 'base64');
+            doc.image(sigBuf, colXPos, curY, { fit: [160, 60] });
+            curY += 68;
+          } catch {
+            // Ignore invalid image bytes
+          }
+        } else if (rowHasAnySig) {
+          curY += 68;
+        }
+        doc.font('Times-Bold').text(isPu ? 'PARUL UNIVERSITY' : a.name, colXPos, curY, { width: 230 });
+        maxRowBottom = Math.max(maxRowBottom, doc.y + 8);
+      });
+
+      doc.y = maxRowBottom;
+    }
+
+    doc.moveDown(1);
+    doc.font('Times-Bold').text('Approved By,', 50, doc.y, { width: 495, align: 'right' });
+    if (data.signature?.dataBase64) {
+      try {
+        const agentBuf = Buffer.from(data.signature.dataBase64, 'base64');
+        const sigY = doc.y + 4;
+        doc.image(agentBuf, 395, sigY, { fit: [150, 55] });
+        doc.y = sigY + 62;
+      } catch {
+        // Ignore invalid image bytes
+      }
+    }
+    doc.font('Times-Roman').text(`Name: - ${t(data.agent.fullName) || 'Maulesh H Parikh'}`, 50, doc.y, { width: 495, align: 'right' });
+    doc.text(`Applicant's Agent (${agentReg})`, 50, doc.y, { width: 495, align: 'right' });
+
+    doc.moveDown(1);
+    doc.text('To', 50);
+    doc.text('The Controller of Patents,', 50);
+    doc.text('The Patent Office', 50);
+    doc.text('at MUMBAI/NEW DELHI/ KOLKATA/CHENNAI', 50);
+
+    doc.end();
+  });
 }
 
 export function readinessForAll(data: CaseFormData): FormReadiness[] {

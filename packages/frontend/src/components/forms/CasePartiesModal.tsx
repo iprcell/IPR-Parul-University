@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, ImagePlus, Plus, Trash2, X } from 'lucide-react';
+import { COUNTRY_OPTIONS, INDIAN_STATES_AND_UTS } from '../ui/geo-options';
 import type { CasePartiesResponseDto, CasePartyDto } from '@ipr/shared';
 import { postJson } from '../workflow/api';
 
@@ -212,13 +213,21 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
               </div>
               <div>
                 <label className={labelClass}>State</label>
-                <input
-                  className={inputClass}
-                  readOnly={!canEdit}
-                  maxLength={120}
-                  value={item.state}
-                  onChange={(e) => updateParty(setter, idx, 'state', e.target.value)}
-                />
+                {!canEdit ? (
+                  <input className={inputClass} readOnly value={item.state} />
+                ) : !item.country || item.country === 'India' ? (
+                  <select className={inputClass} value={item.state} onChange={(e) => updateParty(setter, idx, 'state', e.target.value)}>
+                    <option value="">Select State / UT</option>
+                    {INDIAN_STATES_AND_UTS.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                ) : (
+                  <input
+                    className={inputClass}
+                    maxLength={120}
+                    value={item.state}
+                    onChange={(e) => updateParty(setter, idx, 'state', e.target.value)}
+                  />
+                )}
               </div>
               <div>
                 <label className={labelClass}>Pincode</label>
@@ -232,13 +241,18 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
               </div>
               <div>
                 <label className={labelClass}>Country</label>
-                <input
-                  className={inputClass}
-                  readOnly={!canEdit}
-                  maxLength={120}
-                  value={item.country}
-                  onChange={(e) => updateParty(setter, idx, 'country', e.target.value)}
-                />
+                {!canEdit ? (
+                  <input className={inputClass} readOnly value={item.country} />
+                ) : (
+                  <select
+                    className={inputClass}
+                    value={(COUNTRY_OPTIONS as readonly string[]).includes(item.country) ? item.country : (item.country ? 'Other' : '')}
+                    onChange={(e) => updateParty(setter, idx, 'country', e.target.value)}
+                  >
+                    <option value="">Select Country</option>
+                    {COUNTRY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                )}
               </div>
             </div>
             {noun === 'Inventor' && (

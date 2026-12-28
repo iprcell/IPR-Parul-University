@@ -101,15 +101,28 @@ export class OutboxWorker {
   public async queueRemindersIfDue(): Promise<number> {
     if (this.reminderIntervalMs <= 0 || Date.now() - this.lastReminderRun < this.reminderIntervalMs) return 0;
     this.lastReminderRun = Date.now();
+    let totalQueued = 0;
     try {
       const res = await this.options.pool.query<{ queued: number }>('SELECT public.queue_stage_reminders_v1() AS queued');
       const queued = Number(res.rows[0]?.queued ?? 0);
       if (queued > 0) this.log.info({ queued }, 'Stage reminder e-mails queued');
-      return queued;
+      totalQueued += queued;
     } catch (err) {
       this.log.error({ err: err instanceof Error ? err.message : String(err) }, 'Stage reminders could not be queued');
-      return 0;
     }
+    try {
+      const hearingQueued = await this.queueHearingReminders();
+      if (hearingQueued > 0) this.log.info({ hearingQueued }, 'Hearing reminder notifications & e-mails queued');
+      totalQueued += hearingQueued;
+    } catch (err) {
+      this.log.error({ err: err instanceof Error ? err.message : String(err) }, 'Hearing reminders could not be queued');
+    }
+    return totalQueued;
+  }
+
+  private async queueHearingReminders(): Promise<number> {
+    const res = await this.options.pool.query<{ queued: number }>('SELECT public.queue_hearing_reminders_v1() AS queued');
+    return Number(res.rows[0]?.queued ?? 0);
   }
 
   /** Claims and processes one batch. Exposed for tests and for an immediate flush. */

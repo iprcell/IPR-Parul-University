@@ -47,6 +47,14 @@ export interface PatentWorkflowDto {
   revision: { requestedAt: string; remark: string } | null;
   revisionCount: number;
   decisions: Array<{ id: string; decision: CellReviewDecision; remark: string | null; decidedAt: string; decidedBy: string }>;
+  stageHistory?: Array<{
+    id: string;
+    fromStage: string | null;
+    toStage: string;
+    note: string | null;
+    transitionedAt: string;
+    transitionedBy: string | null;
+  }>;
 }
 
 export interface OpenRevisionDto {

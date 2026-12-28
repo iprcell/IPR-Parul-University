@@ -16,6 +16,7 @@ import { AttachmentsCard, DetailCard, DetailRow, InventionDetailsCard, Inventors
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
 import { HearingCard } from '../../../../components/workflow/HearingCard';
+import { FerReplyCard } from '../../../../components/workflow/FerReplyCard';
 import { StageChat } from '../../../../components/workflow/StageChat';
 import { PatentFormsPanel } from '../../../../components/forms/PatentFormsPanel';
 import { useWorkflow } from '../../../../components/workflow/useWorkflow';
@@ -64,6 +65,7 @@ export default function LegalPatentCasePage() {
   const [state, setState] = useState<PageState>({ kind: 'loading' });
   const [banner, setBanner] = useState('');
   const [showStageDialog, setShowStageDialog] = useState(false);
+  const [stageTarget, setStageTarget] = useState<import('@ipr/shared/stages').PatentStage | undefined>(undefined);
 
   const load = useCallback(async () => {
     try {
@@ -158,17 +160,28 @@ export default function LegalPatentCasePage() {
                 <DetailRow label="Stage last changed" value={fmt(ready.patent.updatedAt)} />
                 <DetailRow label="Case opened" value={fmt(ready.patent.createdAt)} />
               </dl>
-              <div className="mt-3"><StageTrack stage={ready.patent.currentStage} testId="legal-stage-track" /></div>
+              <div className="mt-3">
+                <StageTrack
+                  stage={ready.patent.currentStage}
+                  testId="legal-stage-track"
+                  onSelectStage={caseOpen ? (s) => { setStageTarget(s); setShowStageDialog(true); } : undefined}
+                />
+              </div>
               {!caseOpen && <p className="mt-3 text-gray-500" data-testid="legal-case-closed">This case is closed and can no longer change stage.</p>}
             </DetailCard>
 
             {workflow && (
               <>
                 <CellReviewPanel patentId={id} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
-                <HearingCard patentId={id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => { setBanner('Hearing date saved.'); refreshAll(); }} />
+                {ready.patent.currentStage === 'FER' && (
+                  <FerReplyCard patentId={id} csrfToken={csrf} canEdit onChanged={() => { setBanner('FER Reply updated.'); refreshAll(); }} />
+                )}
+                {(ready.patent.currentStage === 'HEARING' || ready.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
+                  <HearingCard patentId={id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => { setBanner('Hearing date saved.'); refreshAll(); }} />
+                )}
               </>
             )}
-            <PatentFormsPanel patentId={id} csrfToken={csrf} />
+            {ready.disclosure?.trackingNumber && <PatentFormsPanel patentId={id} csrfToken={csrf} />}
             <StageChat disclosureId={ready.patent.disclosureId} csrfToken={csrf} allowView />
 
             {ready.disclosure ? (
@@ -200,8 +213,9 @@ export default function LegalPatentCasePage() {
           patent={ready.patent}
           title={title}
           csrfToken={csrf}
-          onClose={() => setShowStageDialog(false)}
-          onCompleted={(message) => { setShowStageDialog(false); setBanner(message); void load(); }}
+          initialStage={stageTarget}
+          onClose={() => { setShowStageDialog(false); setStageTarget(undefined); }}
+          onCompleted={(message) => { setShowStageDialog(false); setStageTarget(undefined); setBanner(message); void load(); }}
         />
       )}
     </PortalShell>

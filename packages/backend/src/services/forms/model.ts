@@ -5,7 +5,7 @@
  * and the readiness check lists it so Legal knows what to fill in before filing.
  */
 
-export const FORM_NUMBERS = [1, 2, 3, 5, 9, 18] as const;
+export const FORM_NUMBERS = [1, 2, 3, 5, 9, 18, 26] as const;
 export type FormNumber = (typeof FORM_NUMBERS)[number];
 
 export const FORM_TITLES: Record<FormNumber, string> = {
@@ -14,7 +14,8 @@ export const FORM_TITLES: Record<FormNumber, string> = {
   3: 'Statement and undertaking under section 8',
   5: 'Declaration as to inventorship',
   9: 'Request for publication',
-  18: 'Request for examination of application for patent'
+  18: 'Request for examination of application for patent',
+  26: 'Form of authorisation of a patent agent'
 };
 
 /** Printed on every form for a university applicant (owner decision). */
@@ -74,6 +75,14 @@ export interface FormApplicantInput {
   country: string | null;
 }
 
+export interface Form26Data {
+  stampPaper?: { fileName: string; mimeType: string; dataBase64: string } | null;
+  puSignatoryName?: string | null;
+  puSignature?: { fileName: string; mimeType: string; dataBase64: string } | null;
+  applicantSignatures?: Record<string, { fileName: string; mimeType: string; dataBase64: string }>;
+  updatedAt?: string | null;
+}
+
 export interface CaseFormData {
   patentApplicationId: string;
   trackingNumber: string | null;
@@ -89,6 +98,7 @@ export interface CaseFormData {
   agent: { fullName: string | null; registrationNumber: string | null; mobile: string | null; email: string | null; addressForService: string | null };
   signature: { mimeType: string; dataBase64: string } | null;
   form2?: Form2Data | null;
+  form26?: Form26Data | null;
 }
 
 export interface Party {
@@ -314,6 +324,18 @@ export function checkForm(form: FormNumber, data: CaseFormData): FormReadiness {
         [...applicantMissing(data), ...filingMissing(data), ...titleMissing, ...agentMissing(data, { address: true, mobile: true, email: true })],
         ['Strike out the alternative statements that do not apply (express request, request by another person)']
       );
+    case 26: {
+      const f26 = data.form26;
+      const f26Missing: string[] = [];
+      if (!f26?.stampPaper?.dataBase64) f26Missing.push('Stamp paper image (Form 26)');
+      const applicants = applicantParties(data);
+      const isPu = applicants.some((a) => a.name.toLowerCase().includes('parul university'));
+      if (isPu && !f26?.puSignature?.dataBase64) f26Missing.push('Parul University signatory signature (Geetika Madan)');
+      return base(
+        [...applicantMissing(data), ...agentMissing(data, { number: true, address: true }), ...f26Missing],
+        []
+      );
+    }
   }
 }
 

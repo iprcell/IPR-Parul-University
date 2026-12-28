@@ -33,7 +33,7 @@ export function RevisionBanner({ enabled, role = 'Student' }: { enabled: boolean
       {items.map((r) => (
         <div key={r.disclosureId} role="alert" data-testid={`revision-${r.disclosureId}`} className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <p className="font-bold flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" />Revision requested: {r.title} <span className="font-mono font-normal text-amber-700">{r.trackingNumber}</span></p>
+            <p className="font-bold flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" />Revision requested: <span className="uppercase">{r.title}</span> <span className="font-mono font-normal text-amber-700">{r.trackingNumber}</span></p>
             <p>{r.remark}</p>
           </div>
           <Link href={`/${role.toLowerCase()}/disclosures/${encodeURIComponent(r.disclosureId)}/edit`} data-testid={`revision-open-${r.disclosureId}`} className="inline-flex items-center gap-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl shrink-0">
