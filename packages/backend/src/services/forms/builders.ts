@@ -789,7 +789,7 @@ function buildForm26(data: CaseFormData, now: Date): FileChild[] {
 
   out.push(
     center('Neither Legalization nor Notarization Required', { bold: true, size: 18, after: 140 }),
-    center('FORM-26', { bold: true, size: 22, after: 40 }),
+    center('FORM 26', { bold: true, size: 22, after: 40 }),
     center('THE PATENTS ACT, 1970', { size: 20, after: 40 }),
     center('(39 of 1970)', { size: 20, after: 40 }),
     center('AND', { size: 20, after: 40 }),

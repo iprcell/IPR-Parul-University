@@ -40,24 +40,26 @@ async function loadFormData(pool: Pool, req: Request, patentId: string, forms: s
   const data = result.rows[0]?.result;
   if (!data) throw new AppError({ statusCode: 404, code: 'RESOURCE_NOT_FOUND', title: 'Resource Not Found', detail: 'The requested case does not exist.' });
 
-  const f26Res = await pool.query<{
-    stamp_paper_bytes: Buffer | null;
-    stamp_paper_mime: string | null;
-    stamp_paper_name: string | null;
-    pu_signatory_name: string | null;
-    pu_signature_bytes: Buffer | null;
-    pu_signature_mime: string | null;
-    pu_signature_name: string | null;
-    applicant_signatures: Record<string, { fileName: string; mimeType: string; dataBase64: string }> | null;
-    updated_at: string | null;
-  }>(
-    `SELECT stamp_paper_bytes, stamp_paper_mime, stamp_paper_name, pu_signatory_name,
-            pu_signature_bytes, pu_signature_mime, pu_signature_name, applicant_signatures, updated_at::text
-     FROM public.patent_form26 WHERE patent_application_id = $1::uuid`,
-    [patentId]
+  const f26Res = await Promise.resolve(
+    pool.query<{
+      stamp_paper_bytes: Buffer | null;
+      stamp_paper_mime: string | null;
+      stamp_paper_name: string | null;
+      pu_signatory_name: string | null;
+      pu_signature_bytes: Buffer | null;
+      pu_signature_mime: string | null;
+      pu_signature_name: string | null;
+      applicant_signatures: Record<string, { fileName: string; mimeType: string; dataBase64: string }> | null;
+      updated_at: string | null;
+    }>(
+      `SELECT stamp_paper_bytes, stamp_paper_mime, stamp_paper_name, pu_signatory_name,
+              pu_signature_bytes, pu_signature_mime, pu_signature_name, applicant_signatures, updated_at::text
+       FROM public.patent_form26 WHERE patent_application_id = $1::uuid`,
+      [patentId]
+    )
   ).catch(() => ({ rows: [] }));
 
-  const row = f26Res.rows[0];
+  const row = f26Res?.rows?.[0];
   data.form26 = {
     stampPaper: row?.stamp_paper_bytes && row.stamp_paper_mime
       ? { fileName: row.stamp_paper_name || 'stamp-paper.png', mimeType: row.stamp_paper_mime, dataBase64: row.stamp_paper_bytes.toString('base64') }
@@ -198,7 +200,7 @@ export function getForm26Handler(dbPool?: Pool) {
          FROM public.patent_form26 WHERE patent_application_id = $1::uuid`,
         [patentId]
       ).catch(() => ({ rows: [] }));
-      const row = f26Res.rows[0];
+      const row = f26Res?.rows?.[0];
       res.status(200).json({
         success: true,
         applicants: data ? applicantParties(data).map((a) => a.name) : [],
