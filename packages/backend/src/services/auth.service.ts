@@ -21,6 +21,7 @@ import {
   generateCsrfToken
 } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
+import { SESSION_TTL_MS } from '../utils/cookie.util.js';
 import { EmailService } from './email.service.js';
 import { isDatabaseUnavailable } from '../utils/db-error.util.js';
 import { logger } from '../config/logger.config.js';
@@ -490,7 +491,7 @@ export class AuthService {
     // 6. Create authenticated session
     const rawSessionToken = crypto.randomBytes(32).toString('hex'); // 64 hex characters
     const sessionTokenHash = computeSha256(rawSessionToken);
-    const sessionExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+    const sessionExpiresAt = new Date(Date.now() + SESSION_TTL_MS); // 1 hour
 
     let sessionId: string;
     try {
@@ -721,7 +722,7 @@ export class AuthService {
 
       const rawSessionToken = crypto.randomBytes(32).toString('hex');
       const sessionTokenHash = computeSha256(rawSessionToken);
-      const sessionExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const sessionExpiresAt = new Date(Date.now() + SESSION_TTL_MS); // 1 hour
 
       const sessionRes = await dbPool.query<{ session_id: string }>(
         'SELECT auth_internal.create_user_session_v1($1::uuid, $2::varchar, $3::timestamptz) AS session_id',

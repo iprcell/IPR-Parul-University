@@ -43,6 +43,14 @@ export function createDraftHandler(dbPool?: Pool) {
           detail: 'Database connection failed or service is temporarily unavailable.'
         }));
       }
+      if (typeof err === 'object' && err !== null && (err as Record<string, unknown>).code === '22001') {
+        return next(new AppError({
+          statusCode: 400,
+          code: 'VALIDATION_FAILED',
+          title: 'Validation Failed',
+          detail: 'Title must be 500 characters or fewer.'
+        }));
+      }
       next(err);
     }
   };

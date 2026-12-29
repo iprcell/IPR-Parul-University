@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 export const ALLOWED_ATTACHMENT_MIME_TYPES = [
   'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'image/png',
   'image/jpeg',
   'application/zip',
@@ -39,7 +41,7 @@ export const ProvisionalPIDCSAttachmentSchema = z.object({
 });
 
 export const BasePIDCSObjectSchema = z.object({
-  title: z.string().min(1).max(512),
+  title: z.string().min(1).max(500),
   abstract: z.string().min(1),
   fieldOfInvention: z.string().min(1),
   detailedDescription: z.string().min(1),

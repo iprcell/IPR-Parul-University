@@ -1,0 +1,966 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPR Portal Setup</title><style>
+body{margin:0;background:#fff;color:#111827;font:16px/1.6 'Segoe UI',system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px 16px 80px}
+#bar{position:sticky;top:0;z-index:5;background:#8b0000;color:#fff;padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#bar progress{flex:1;min-width:140px}
+#bar button{border:1px solid #fff;background:transparent;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+#bar button.on{background:#fff;color:#8b0000;font-weight:700}
+img{max-width:100%;height:auto}
+h2{border-bottom:3px solid #8b0000;padding-bottom:4px;margin-top:40px;scroll-margin-top:60px}
+a[id]{scroll-margin-top:60px;display:block}
+pre{background:#111827;color:#f9fafb;padding:14px;border-radius:8px;overflow:auto;position:relative}
+code{font-family:Consolas,Menlo,monospace;font-size:14px}
+:not(pre)>code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
+.copy{position:absolute;top:6px;right:6px;font-size:12px;cursor:pointer}
+details{border:1px solid #e5e7eb;border-radius:8px;padding:6px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:700}
+table{border-collapse:collapse}td,th{border:1px solid #d1d5db;padding:6px 10px}
+blockquote{border-left:4px solid #8b0000;background:#fff1f2;margin:0;padding:4px 14px}
+li.task{list-style:none;margin-left:-1.4em}
+.tick{width:18px;height:18px;vertical-align:-3px;accent-color:#15803d}
+</style></head><body><div id="bar"><strong>My computer:</strong><button data-pick="windows">Windows</button><button data-pick="mac">macOS</button><button data-pick="linux">Linux</button><progress id="p" value="0"></progress><span id="c"></span><button id="reset">Reset</button></div><main><h1>IPR Portal: Setup and Update Guide</h1>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMjM1JyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzIzNScgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzIzNScgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PHRleHQgeD0nNDUwJyB5PSczNicgZm9udC1zaXplPScyMCcgZmlsbD0nIzhiMDAwMCcgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+Rm9sbG93IGFsbCA5IHN0ZXBzIGluIG9yZGVyLiBEbyBub3Qgc2tpcCBhbnkuPC90ZXh0PjxyZWN0IHg9JzQwJyB5PSc2Micgd2lkdGg9JzEzMicgaGVpZ2h0PSc2Nicgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PScxMDYuMCcgeT0nOTEuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+MTwvdGV4dD48dGV4dCB4PScxMDYuMCcgeT0nMTEyLjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPkdvb2dsZSBzaWduLWluPC90ZXh0PjxsaW5lIHgxPScxNzQnIHkxPSc5NScgeDI9JzIxMCcgeTI9Jzk1JyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nMjEwLDk1IDIwMS4wLDkwLjcgMjAxLjAsOTkuMycgZmlsbD0nIzRiNTU2MycvPjxyZWN0IHg9JzIxMicgeT0nNjInIHdpZHRoPScxMzInIGhlaWdodD0nNjYnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nMjc4LjAnIHk9JzkxLjAnIGZvbnQtc2l6ZT0nMTUnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPjI8L3RleHQ+PHRleHQgeD0nMjc4LjAnIHk9JzExMi4wJyBmb250LXNpemU9JzEyJyBmaWxsPScjNGI1NTYzJyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5HZXQgdGhlIGNvZGU8L3RleHQ+PGxpbmUgeDE9JzM0NicgeTE9Jzk1JyB4Mj0nMzgyJyB5Mj0nOTUnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSczODIsOTUgMzczLjAsOTAuNyAzNzMuMCw5OS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nMzg0JyB5PSc2Micgd2lkdGg9JzEzMicgaGVpZ2h0PSc2Nicgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc0NTAuMCcgeT0nOTEuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+MzwvdGV4dD48dGV4dCB4PSc0NTAuMCcgeT0nMTEyLjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPkluc3RhbGw8L3RleHQ+PGxpbmUgeDE9JzUxOCcgeTE9Jzk1JyB4Mj0nNTU0JyB5Mj0nOTUnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSc1NTQsOTUgNTQ1LjAsOTAuNyA1NDUuMCw5OS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nNTU2JyB5PSc2Micgd2lkdGg9JzEzMicgaGVpZ2h0PSc2Nicgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc2MjIuMCcgeT0nOTEuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+NDwvdGV4dD48dGV4dCB4PSc2MjIuMCcgeT0nMTEyLjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPlZpcnVzIHNjYW5uZXI8L3RleHQ+PGxpbmUgeDE9JzY5MCcgeTE9Jzk1JyB4Mj0nNzI2JyB5Mj0nOTUnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSc3MjYsOTUgNzE3LjAsOTAuNyA3MTcuMCw5OS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nNzI4JyB5PSc2Micgd2lkdGg9JzEzMicgaGVpZ2h0PSc2Nicgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc3OTQuMCcgeT0nOTEuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+NTwvdGV4dD48dGV4dCB4PSc3OTQuMCcgeT0nMTEyLjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPkRhdGFiYXNlPC90ZXh0PjxyZWN0IHg9JzQwJyB5PScxNTInIHdpZHRoPScxMzInIGhlaWdodD0nNjYnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nMTA2LjAnIHk9JzE4MS4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz42PC90ZXh0Pjx0ZXh0IHg9JzEwNi4wJyB5PScyMDIuMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+TWFpbCBwYXNzd29yZDwvdGV4dD48bGluZSB4MT0nMTc0JyB5MT0nMTg1JyB4Mj0nMjEwJyB5Mj0nMTg1JyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nMjEwLDE4NSAyMDEuMCwxODAuNyAyMDEuMCwxODkuMycgZmlsbD0nIzRiNTU2MycvPjxyZWN0IHg9JzIxMicgeT0nMTUyJyB3aWR0aD0nMTMyJyBoZWlnaHQ9JzY2JyByeD0nMTAnIGZpbGw9J3doaXRlJyBzdHJva2U9JyM4YjAwMDAnIHN0cm9rZS13aWR0aD0nMicvPjx0ZXh0IHg9JzI3OC4wJyB5PScxODEuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+NzwvdGV4dD48dGV4dCB4PScyNzguMCcgeT0nMjAyLjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPlNldHRpbmdzPC90ZXh0PjxsaW5lIHgxPSczNDYnIHkxPScxODUnIHgyPSczODInIHkyPScxODUnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSczODIsMTg1IDM3My4wLDE4MC43IDM3My4wLDE4OS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nMzg0JyB5PScxNTInIHdpZHRoPScxMzInIGhlaWdodD0nNjYnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nNDUwLjAnIHk9JzE4MS4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz44PC90ZXh0Pjx0ZXh0IHg9JzQ1MC4wJyB5PScyMDIuMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+UnVuPC90ZXh0PjxsaW5lIHgxPSc1MTgnIHkxPScxODUnIHgyPSc1NTQnIHkyPScxODUnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSc1NTQsMTg1IDU0NS4wLDE4MC43IDU0NS4wLDE4OS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nNTU2JyB5PScxNTInIHdpZHRoPScxMzInIGhlaWdodD0nNjYnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nNjIyLjAnIHk9JzE4MS4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz45PC90ZXh0Pjx0ZXh0IHg9JzYyMi4wJyB5PScyMDIuMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+VXBkYXRlIHNlcnZlcjwvdGV4dD48L3N2Zz4=" alt="The whole journey: 9 steps, in order" /></p>
+<p>For <strong>Windows</strong>, <strong>macOS</strong> and <strong>Linux</strong>. Follow the steps <strong>in order</strong>. Tick each box when it is done, and do not move on while a box is empty.</p>
+<blockquote>
+<p><strong>Never write passwords or secrets into this guide, into GitHub, into chat or into screenshots.</strong>
+This folder is for your computer only. Do not commit it.</p>
+</blockquote>
+<p><strong>Choose your computer.</strong> Wherever you see ▶ 🪟 Windows, ▶ 🍎 macOS or ▶ 🐧 Linux, click your own and ignore the other two.</p>
+<h2>Contents</h2>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step1">Step 1: Sign in to Google</a></li>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step2">Step 2: Get the project from GitHub</a></li>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step3">Step 3: Install the software</a></li>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step4">Step 4: Set up the virus scanner (ClamAV)</a></li>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step5">Step 5: Create the database</a></li>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step6">Step 6: Create the mail app password</a></li>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step7">Step 7: Secrets, settings and first administrator</a></li>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step8">Step 8: Run the project</a></li>
+<li class="task"><input type="checkbox" class="tick"> <a href="#step9">Step 9: Publish changes and update the server</a></li>
+<li><a href="#failures">When something fails</a></li>
+<li><a href="#appendix">Appendix: build a new server from zero</a></li>
+</ul>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMjQwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzI0MCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzI0MCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PHJlY3QgeD0nMzAnIHk9JzcwJyB3aWR0aD0nMTUwJyBoZWlnaHQ9JzcwJyByeD0nMTAnIGZpbGw9J3doaXRlJyBzdHJva2U9JyM4YjAwMDAnIHN0cm9rZS13aWR0aD0nMicvPjx0ZXh0IHg9JzEwNS4wJyB5PScxMTAuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+WW91ciBicm93c2VyPC90ZXh0PjxyZWN0IHg9JzI2MCcgeT0nNzAnIHdpZHRoPScxNjAnIGhlaWdodD0nNzAnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nMzQwLjAnIHk9JzEwMS4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5XZWJzaXRlPC90ZXh0Pjx0ZXh0IHg9JzM0MC4wJyB5PScxMjIuMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+cG9ydCAzMDAwPC90ZXh0PjxyZWN0IHg9JzUwMCcgeT0nNzAnIHdpZHRoPScxNjAnIGhlaWdodD0nNzAnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nNTgwLjAnIHk9JzEwMS4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5BUEk8L3RleHQ+PHRleHQgeD0nNTgwLjAnIHk9JzEyMi4wJyBmb250LXNpemU9JzEyJyBmaWxsPScjNGI1NTYzJyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5wb3J0IDQwMDA8L3RleHQ+PHJlY3QgeD0nNzMwJyB5PScyMCcgd2lkdGg9JzE0MCcgaGVpZ2h0PSc2MCcgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc4MDAuMCcgeT0nNDYuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+UG9zdGdyZVNRTDwvdGV4dD48dGV4dCB4PSc4MDAuMCcgeT0nNjcuMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+ZGF0YWJhc2U8L3RleHQ+PHJlY3QgeD0nNzMwJyB5PSc5MCcgd2lkdGg9JzE0MCcgaGVpZ2h0PSc2MCcgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc4MDAuMCcgeT0nMTE2LjAnIGZvbnQtc2l6ZT0nMTUnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPkNsYW1BVjwvdGV4dD48dGV4dCB4PSc4MDAuMCcgeT0nMTM3LjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPnBvcnQgMzMxMDwvdGV4dD48cmVjdCB4PSc3MzAnIHk9JzE2MCcgd2lkdGg9JzE0MCcgaGVpZ2h0PSc2MCcgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc4MDAuMCcgeT0nMTg2LjAnIGZvbnQtc2l6ZT0nMTUnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPkdvb2dsZSBtYWlsPC90ZXh0Pjx0ZXh0IHg9JzgwMC4wJyB5PScyMDcuMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+cG9ydCA1ODc8L3RleHQ+PGxpbmUgeDE9JzE4MicgeTE9JzEwNScgeDI9JzI1OCcgeTI9JzEwNScgc3Ryb2tlPScjNGI1NTYzJyBzdHJva2Utd2lkdGg9JzInLz48cG9seWdvbiBwb2ludHM9JzI1OCwxMDUgMjQ5LjAsMTAwLjcgMjQ5LjAsMTA5LjMnIGZpbGw9JyM0YjU1NjMnLz48bGluZSB4MT0nNDIyJyB5MT0nMTA1JyB4Mj0nNDk4JyB5Mj0nMTA1JyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nNDk4LDEwNSA0ODkuMCwxMDAuNyA0ODkuMCwxMDkuMycgZmlsbD0nIzRiNTU2MycvPjxsaW5lIHgxPSc2NjInIHkxPSc5MCcgeDI9JzcyOCcgeTI9JzUyJyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nNzI4LDUyIDcxOC4wLDUyLjcgNzIyLjQsNjAuMycgZmlsbD0nIzRiNTU2MycvPjxsaW5lIHgxPSc2NjInIHkxPScxMDYnIHgyPSc3MjgnIHkyPScxMjAnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSc3MjgsMTIwIDcyMC4xLDExMy45IDcxOC4zLDEyMi40JyBmaWxsPScjNGI1NTYzJy8+PGxpbmUgeDE9JzY2MicgeTE9JzEyMicgeDI9JzcyOCcgeTI9JzE4OCcgc3Ryb2tlPScjNGI1NTYzJyBzdHJva2Utd2lkdGg9JzInLz48cG9seWdvbiBwb2ludHM9JzcyOCwxODggNzI0LjcsMTc4LjYgNzE4LjYsMTg0LjcnIGZpbGw9JyM0YjU1NjMnLz48L3N2Zz4=" alt="How the parts of the portal connect" /></p>
+<hr />
+<p><a id="step1"></a></p>
+<h2>Step 1: Sign in to Google</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTIwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNjQnIGN5PSc2MCcgcj0nMzgnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc2NCcgeT0nNzMnIGZvbnQtc2l6ZT0nMzgnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz4xPC90ZXh0Pjx0ZXh0IHg9JzEyNCcgeT0nNTQnIGZvbnQtc2l6ZT0nMjgnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdzdGFydCc+U2lnbiBpbiB3aXRoIHRoZSBJUFIgQ2VsbCBtYWlsPC90ZXh0Pjx0ZXh0IHg9JzEyNCcgeT0nODYnIGZvbnQtc2l6ZT0nMTYnIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdzdGFydCc+aXByY2VsbEBwYXJ1bHVuaXZlcnNpdHkuYWMuaW4uIFBhc3N3b3JkOiBhc2sgdGhlIGFkbWluaXN0cmF0aW9uLjwvdGV4dD48L3N2Zz4=" alt="Step 1: Sign in with the IPR Cell mail" /></p>
+<ol>
+<li>Ask the <strong>university administration</strong> for the password of <code>iprcell@paruluniversity.ac.in</code>.</li>
+<li>Open Google Chrome and go to https://accounts.google.com</li>
+<li>Sign in as <code>iprcell@paruluniversity.ac.in</code>.</li>
+<li>If Google asks for a verification code, get it from the person who holds the IPR Cell phone.</li>
+</ol>
+<p>This is the mail account the portal sends from. You need it again in Step 6.</p>
+<p><strong>Before you continue</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> I got the password from the administration (I did not write it down in a file)</li>
+<li class="task"><input type="checkbox" class="tick"> I can open the mailbox of <code>iprcell@paruluniversity.ac.in</code></li>
+</ul>
+<p><a href="#step2">Next: Step 2 →</a></p>
+<hr />
+<p><a id="step2"></a></p>
+<h2>Step 2: Get the project from GitHub</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTIwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNjQnIGN5PSc2MCcgcj0nMzgnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc2NCcgeT0nNzMnIGZvbnQtc2l6ZT0nMzgnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz4yPC90ZXh0Pjx0ZXh0IHg9JzEyNCcgeT0nNTQnIGZvbnQtc2l6ZT0nMjgnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdzdGFydCc+R2V0IHRoZSBjb2RlPC90ZXh0Pjx0ZXh0IHg9JzEyNCcgeT0nODYnIGZvbnQtc2l6ZT0nMTYnIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdzdGFydCc+Z2l0aHViLmNvbS9uaXB1bi0yNS9JUFItUGFydWwtVW5pdmVyc2l0eTwvdGV4dD48L3N2Zz4=" alt="Step 2: Download the code" /></p>
+<p>Project address: https://github.com/nipun-25/IPR-Parul-University</p>
+<p>First install <strong>Git</strong>, which downloads the project.</p>
+<details data-os="windows">
+<summary>🪟 Windows</summary>
+<p>Download and install from https://git-scm.com/download/win (keep the default choices). Then open <strong>PowerShell</strong>.</p>
+</details>
+<details data-os="mac">
+<summary>🍎 macOS</summary>
+<p>Open <strong>Terminal</strong> and run this. If Git is missing, a window offers to install it.</p>
+<pre><code class="language-bash">git --version
+</code></pre>
+</details>
+<details data-os="linux">
+<summary>🐧 Linux (Ubuntu or Debian)</summary>
+<pre><code class="language-bash">sudo apt update &amp;&amp; sudo apt install -y git curl
+</code></pre>
+</details>
+<p>Now download the project (same on all three):</p>
+<pre><code class="language-bash">git clone https://github.com/nipun-25/IPR-Parul-University.git
+</code></pre>
+<pre><code class="language-bash">cd IPR-Parul-University
+</code></pre>
+<p><strong>All later commands are run inside this <code>IPR-Parul-University</code> folder.</strong></p>
+<p>To <strong>upload</strong> changes later (Step 9) you also need your own GitHub account, and the repository owner (<code>nipun-25</code>) must add it as a collaborator.</p>
+<p><strong>Before you continue</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> The folder <code>IPR-Parul-University</code> exists and my terminal is inside it</li>
+</ul>
+<p><a href="#step1">← Step 1</a> · <a href="#step3">Next: Step 3 →</a></p>
+<hr />
+<p><a id="step3"></a></p>
+<h2>Step 3: Install the software</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTIwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNjQnIGN5PSc2MCcgcj0nMzgnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc2NCcgeT0nNzMnIGZvbnQtc2l6ZT0nMzgnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz4zPC90ZXh0Pjx0ZXh0IHg9JzEyNCcgeT0nNTQnIGZvbnQtc2l6ZT0nMjgnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdzdGFydCc+SW5zdGFsbCB0aGUgc29mdHdhcmU8L3RleHQ+PHRleHQgeD0nMTI0JyB5PSc4NicgZm9udC1zaXplPScxNicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J3N0YXJ0Jz5Ob2RlLmpzLCBwbnBtIDguMTUuNiwgUG9zdGdyZVNRTC4gRG93bmxvYWRpbmcgdGhlIGNvZGUgZG9lcyBub3QgaW5zdGFsbCB0aGVtLjwvdGV4dD48L3N2Zz4=" alt="Step 3: Install the software" /></p>
+<table>
+<thead>
+<tr>
+<th>Software</th>
+<th>Version</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Node.js</td>
+<td>20.10 or newer (24 is used on the server)</td>
+<td>runs the website and the API</td>
+</tr>
+<tr>
+<td>pnpm</td>
+<td><strong>8.15.6</strong> exactly</td>
+<td>installs the code libraries</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>14 or newer</td>
+<td>the database</td>
+</tr>
+<tr>
+<td>ClamAV</td>
+<td>latest</td>
+<td>checks uploaded files for viruses (Step 4)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ClamAV and PostgreSQL do not come with the code.</strong> <code>git clone</code> and <code>pnpm install</code> never install them.</p>
+<details data-os="windows">
+<summary>🪟 Windows</summary>
+<ol>
+<li>Node.js: install the LTS version from https://nodejs.org</li>
+<li>PostgreSQL: install from https://www.postgresql.org/download/windows/ and <strong>remember the password you set for <code>postgres</code></strong> and the port (normally 5432).</li>
+<li>Close PowerShell, open it again, go back into the project folder, then run:</li>
+</ol>
+<pre><code class="language-powershell">npm install -g pnpm@8.15.6
+</code></pre>
+</details>
+<details data-os="mac">
+<summary>🍎 macOS</summary>
+<ol>
+<li>Node.js: install the LTS version from https://nodejs.org</li>
+<li>Install Homebrew by following https://brew.sh</li>
+<li>Then run:</li>
+</ol>
+<pre><code class="language-bash">sudo npm install -g pnpm@8.15.6
+</code></pre>
+<pre><code class="language-bash">brew install postgresql@17 clamav
+</code></pre>
+<pre><code class="language-bash">brew services start postgresql@17
+</code></pre>
+</details>
+<details data-os="linux">
+<summary>🐧 Linux (Ubuntu or Debian)</summary>
+<pre><code class="language-bash">curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+</code></pre>
+<pre><code class="language-bash">sudo apt install -y nodejs postgresql clamav clamav-daemon netcat-openbsd openssl
+</code></pre>
+<pre><code class="language-bash">sudo npm install -g pnpm@8.15.6
+</code></pre>
+</details>
+<p>Then, on all three, install the code libraries:</p>
+<pre><code class="language-bash">pnpm install --frozen-lockfile
+</code></pre>
+<pre><code class="language-bash">pnpm --filter @ipr/shared run build
+</code></pre>
+<p>You do not install libraries one by one; <code>pnpm install</code> gets all of them.</p>
+<p><strong>Before you continue</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> <code>node --version</code> shows 20.10 or newer</li>
+<li class="task"><input type="checkbox" class="tick"> <code>pnpm --version</code> shows 8.15.6</li>
+<li class="task"><input type="checkbox" class="tick"> Both commands above finished without errors</li>
+</ul>
+<p><a href="#step2">← Step 2</a> · <a href="#step4">Next: Step 4 →</a></p>
+<hr />
+<p><a id="step4"></a></p>
+<h2>Step 4: Set up the virus scanner (ClamAV)</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTIwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNjQnIGN5PSc2MCcgcj0nMzgnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc2NCcgeT0nNzMnIGZvbnQtc2l6ZT0nMzgnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz40PC90ZXh0Pjx0ZXh0IHg9JzEyNCcgeT0nNTQnIGZvbnQtc2l6ZT0nMjgnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdzdGFydCc+VmlydXMgc2Nhbm5lciAoQ2xhbUFWKTwvdGV4dD48dGV4dCB4PScxMjQnIHk9Jzg2JyBmb250LXNpemU9JzE2JyBmaWxsPScjNGI1NTYzJyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nc3RhcnQnPlNraXAgdGhpcyBhbmQgZXZlcnkgZmlsZSB1cGxvYWQgaXMgcmVmdXNlZC48L3RleHQ+PC9zdmc+" alt="Step 4: Virus scanner. Without it, every upload is refused" /></p>
+<p>The portal looks for ClamAV at <code>127.0.0.1:3310</code>. Without it the portal starts, but <strong>every file upload is refused</strong>.</p>
+<details data-os="windows">
+<summary>🪟 Windows</summary>
+<ol>
+<li>Download the Windows <code>.zip</code> from https://www.clamav.net/downloads and extract it so that <code>C:\ClamAV\clamd.exe</code> exists.</li>
+<li>Create the folder <code>C:\ClamAV\db</code>.</li>
+<li>Create the file <code>C:\ClamAV\freshclam.conf</code> containing:</li>
+</ol>
+<pre><code class="language-text">DatabaseDirectory C:\ClamAV\db
+DatabaseMirror database.clamav.net
+UpdateLogFile C:\ClamAV\freshclam.log
+</code></pre>
+<ol start="4">
+<li>Create the file <code>C:\ClamAV\clamd.conf</code> containing:</li>
+</ol>
+<pre><code class="language-text">DatabaseDirectory C:\ClamAV\db
+TCPSocket 3310
+TCPAddr 127.0.0.1
+StreamMaxLength 50M
+MaxFileSize 50M
+LogFile C:\ClamAV\clamd.log
+</code></pre>
+<ol start="5">
+<li>Download the virus definitions:</li>
+</ol>
+<pre><code class="language-powershell">&amp; C:\ClamAV\freshclam.exe --config-file=C:\ClamAV\freshclam.conf
+</code></pre>
+<ol start="6">
+<li>Start the scanner in its own PowerShell window and leave it open:</li>
+</ol>
+<pre><code class="language-powershell">&amp; C:\ClamAV\clamd.exe --config-file=C:\ClamAV\clamd.conf --foreground
+</code></pre>
+</details>
+<details data-os="mac">
+<summary>🍎 macOS</summary>
+<p>Paste this whole block to write the two settings files:</p>
+<pre><code class="language-bash">C=&quot;$(brew --prefix)/etc/clamav&quot;
+D=&quot;$(brew --prefix)/var/lib/clamav&quot;
+mkdir -p &quot;$C&quot; &quot;$D&quot;
+printf 'DatabaseDirectory %s\nDatabaseMirror database.clamav.net\n' &quot;$D&quot; &gt; &quot;$C/freshclam.conf&quot;
+printf 'DatabaseDirectory %s\nTCPSocket 3310\nTCPAddr 127.0.0.1\nStreamMaxLength 50M\nMaxFileSize 50M\n' &quot;$D&quot; &gt; &quot;$C/clamd.conf&quot;
+</code></pre>
+<p>Download the virus definitions:</p>
+<pre><code class="language-bash">freshclam --config-file=&quot;$(brew --prefix)/etc/clamav/freshclam.conf&quot;
+</code></pre>
+<p>Start the scanner in its own Terminal window and leave it open:</p>
+<pre><code class="language-bash">&quot;$(brew --prefix)/sbin/clamd&quot; --config-file=&quot;$(brew --prefix)/etc/clamav/clamd.conf&quot; --foreground
+</code></pre>
+</details>
+<details data-os="linux">
+<summary>🐧 Linux (Ubuntu or Debian)</summary>
+<p>Paste the whole block. It makes the scanner listen on port 3310 and start with the computer.</p>
+<pre><code class="language-bash">sudo mkdir -p /etc/systemd/system/clamav-daemon.socket.d
+printf '[Socket]\nListenStream=127.0.0.1:3310\n' | sudo tee /etc/systemd/system/clamav-daemon.socket.d/tcp.conf
+sudo sed -i '/^StreamMaxLength\|^MaxFileSize/d' /etc/clamav/clamd.conf
+printf 'StreamMaxLength 50M\nMaxFileSize 50M\n' | sudo tee -a /etc/clamav/clamd.conf
+sudo systemctl daemon-reload
+sudo systemctl enable clamav-freshclam clamav-daemon
+sudo systemctl restart clamav-freshclam clamav-daemon.socket clamav-daemon
+</code></pre>
+<p>The first download takes a few minutes. Then this must answer <code>PONG</code>:</p>
+<pre><code class="language-bash">echo PING | timeout 60 nc 127.0.0.1 3310
+</code></pre>
+</details>
+<p><strong>Before you continue</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> The virus definitions downloaded</li>
+<li class="task"><input type="checkbox" class="tick"> The scanner is running (it takes about a minute to load)</li>
+</ul>
+<p><a href="#step3">← Step 3</a> · <a href="#step5">Next: Step 5 →</a></p>
+<hr />
+<p><a id="step5"></a></p>
+<h2>Step 5: Create the database</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTIwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzEyMCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNjQnIGN5PSc2MCcgcj0nMzgnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc2NCcgeT0nNzMnIGZvbnQtc2l6ZT0nMzgnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz41PC90ZXh0Pjx0ZXh0IHg9JzEyNCcgeT0nNTQnIGZvbnQtc2l6ZT0nMjgnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdzdGFydCc+Q3JlYXRlIHRoZSBkYXRhYmFzZTwvdGV4dD48dGV4dCB4PScxMjQnIHk9Jzg2JyBmb250LXNpemU9JzE2JyBmaWxsPScjNGI1NTYzJyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nc3RhcnQnPlJ1biBhbGwgZGF0YWJhc2UgZmlsZXMgb25jZSwgb24gYW4gZW1wdHkgZGF0YWJhc2UuPC90ZXh0Pjwvc3ZnPg==" alt="Step 5: Create the database, only once" /></p>
+<p>Do this <strong>once, on an empty database</strong>. If a file fails, delete the database, fix the cause and start this step again.</p>
+<details data-os="windows">
+<summary>🪟 Windows</summary>
+<p>Run these in one PowerShell window. Change <code>19</code> to your PostgreSQL version.</p>
+<pre><code class="language-powershell">$psql = &quot;C:\Program Files\PostgreSQL\19\bin\psql.exe&quot;
+</code></pre>
+<pre><code class="language-powershell">$env:PGPASSWORD = Read-Host &quot;postgres password&quot;
+</code></pre>
+<pre><code class="language-powershell">$env:PGCLIENTENCODING = &quot;UTF8&quot;
+</code></pre>
+<pre><code class="language-powershell">&amp; $psql -h localhost -p 5432 -U postgres -c &quot;CREATE DATABASE ipr_local_dev&quot;
+</code></pre>
+<p>Paste the whole block to build all the tables:</p>
+<pre><code class="language-powershell">foreach ($f in Get-ChildItem packages\backend\migrations\*.sql | Sort-Object Name) {
+  $extra = @()
+  if (-not (Select-String -Path $f.FullName -Pattern '^BEGIN;' -Quiet)) { $extra = @('--single-transaction') }
+  Write-Host &quot;== $($f.Name)&quot;
+  &amp; $psql -h localhost -p 5432 -U postgres -d ipr_local_dev -q -v ON_ERROR_STOP=1 $extra -f $f.FullName
+  if ($LASTEXITCODE -ne 0) { Write-Host &quot;FAILED: $($f.Name)&quot;; break }
+}
+</code></pre>
+<p>To open the database later:</p>
+<pre><code class="language-powershell">&amp; $psql -h localhost -p 5432 -U postgres -d ipr_local_dev
+</code></pre>
+</details>
+<details data-os="mac">
+<summary>🍎 macOS</summary>
+<pre><code class="language-bash">&quot;$(brew --prefix postgresql@17)/bin/psql&quot; -d postgres -c &quot;CREATE DATABASE ipr_local_dev&quot;
+</code></pre>
+<p>Paste the whole block to build all the tables:</p>
+<pre><code class="language-bash">for f in packages/backend/migrations/*.sql; do
+  echo &quot;== $f&quot;
+  opt=&quot;&quot;; grep -q '^BEGIN;' &quot;$f&quot; || opt=&quot;--single-transaction&quot;
+  &quot;$(brew --prefix postgresql@17)/bin/psql&quot; -d ipr_local_dev -q -v ON_ERROR_STOP=1 $opt -f &quot;$f&quot; || { echo &quot;FAILED: $f&quot;; break; }
+done
+</code></pre>
+<p>To open the database later:</p>
+<pre><code class="language-bash">&quot;$(brew --prefix postgresql@17)/bin/psql&quot; -d ipr_local_dev
+</code></pre>
+</details>
+<details data-os="linux">
+<summary>🐧 Linux (Ubuntu or Debian)</summary>
+<pre><code class="language-bash">sudo -u postgres createdb ipr_local_dev
+</code></pre>
+<p>Paste the whole block to build all the tables:</p>
+<pre><code class="language-bash">for f in packages/backend/migrations/*.sql; do
+  echo &quot;== $f&quot;
+  opt=&quot;&quot;; grep -q '^BEGIN;' &quot;$f&quot; || opt=&quot;--single-transaction&quot;
+  cat &quot;$f&quot; | sudo -u postgres psql -d ipr_local_dev -q -v ON_ERROR_STOP=1 $opt -f - || { echo &quot;FAILED: $f&quot;; break; }
+done
+</code></pre>
+<p>To open the database later:</p>
+<pre><code class="language-bash">sudo -u postgres psql -d ipr_local_dev
+</code></pre>
+</details>
+<p><strong>Before you continue</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> The last file ran and no line said <code>FAILED</code></li>
+</ul>
+<p><a href="#step4">← Step 4</a> · <a href="#step6">Next: Step 6 →</a></p>
+<hr />
+<p><a id="step6"></a></p>
+<h2>Step 6: Create the mail app password</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTgwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzE4MCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzE4MCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNDQnIGN5PSc0MCcgcj0nMjYnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc0NCcgeT0nNDknIGZvbnQtc2l6ZT0nMjYnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz42PC90ZXh0Pjx0ZXh0IHg9Jzg0JyB5PSc0OScgZm9udC1zaXplPScyNCcgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J3N0YXJ0Jz5Hb29nbGUgYXBwIHBhc3N3b3JkPC90ZXh0PjxyZWN0IHg9JzIwLjAnIHk9Jzg0JyB3aWR0aD0nMTkyLjUnIGhlaWdodD0nNzQnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nMTE2LjI1JyB5PScxMTcuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+U2lnbiBpbjwvdGV4dD48dGV4dCB4PScxMTYuMjUnIHk9JzEzOC4wJyBmb250LXNpemU9JzEyJyBmaWxsPScjNGI1NTYzJyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5JUFIgQ2VsbCBhY2NvdW50PC90ZXh0PjxsaW5lIHgxPScyMTUuNScgeTE9JzEyMScgeDI9JzIzOS41JyB5Mj0nMTIxJyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nMjM5LjUsMTIxIDIzMC41LDExNi43IDIzMC41LDEyNS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nMjQyLjUnIHk9Jzg0JyB3aWR0aD0nMTkyLjUnIGhlaWdodD0nNzQnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nMzM4Ljc1JyB5PScxMTcuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+Mi1TdGVwPC90ZXh0Pjx0ZXh0IHg9JzMzOC43NScgeT0nMTM4LjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPnR1cm4gaXQgb248L3RleHQ+PGxpbmUgeDE9JzQzOC4wJyB5MT0nMTIxJyB4Mj0nNDYyLjAnIHkyPScxMjEnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSc0NjIuMCwxMjEgNDUzLjAsMTE2LjcgNDUzLjAsMTI1LjMnIGZpbGw9JyM0YjU1NjMnLz48cmVjdCB4PSc0NjUuMCcgeT0nODQnIHdpZHRoPScxOTIuNScgaGVpZ2h0PSc3NCcgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc1NjEuMjUnIHk9JzExNy4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5BcHAgcGFzc3dvcmRzPC90ZXh0Pjx0ZXh0IHg9JzU2MS4yNScgeT0nMTM4LjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPmNyZWF0ZSAmcXVvdDtJUFIgUG9ydGFsJnF1b3Q7PC90ZXh0PjxsaW5lIHgxPSc2NjAuNScgeTE9JzEyMScgeDI9JzY4NC41JyB5Mj0nMTIxJyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nNjg0LjUsMTIxIDY3NS41LDExNi43IDY3NS41LDEyNS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nNjg3LjUnIHk9Jzg0JyB3aWR0aD0nMTkyLjUnIGhlaWdodD0nNzQnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nNzgzLjc1JyB5PScxMTcuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+MTYgbGV0dGVyczwvdGV4dD48dGV4dCB4PSc3ODMuNzUnIHk9JzEzOC4wJyBmb250LXNpemU9JzEyJyBmaWxsPScjNGI1NTYzJyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5yZW1vdmUgc3BhY2VzPC90ZXh0Pjwvc3ZnPg==" alt="Step 6: Google app password in four moves" /></p>
+<p>The portal needs a Google <strong>App Password</strong>. It is <strong>not</strong> the normal login password.</p>
+<ol>
+<li>Sign in at https://myaccount.google.com as <code>iprcell@paruluniversity.ac.in</code>.</li>
+<li>Open <strong>Security</strong> and turn on <strong>2-Step Verification</strong>, using a phone the IPR Cell controls.</li>
+<li>Open https://myaccount.google.com/apppasswords, type the name <code>IPR Portal</code>, click <strong>Create</strong>.</li>
+<li>Copy the 16 letters. Google shows them <strong>once</strong>. Remove the spaces: <code>abcd efgh ijkl mnop</code> becomes <code>abcdefghijklmnop</code>.</li>
+</ol>
+<p>If the App Passwords page is not available, ask the university's Google Workspace administrator to allow it. If the account password is ever changed, the app password stops working and you must create a new one.</p>
+<p>The live server already has its own app password. Creating one for your computer does not change the server.</p>
+<p><strong>Before you continue</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> I have the 16 letters, without spaces, ready for Step 7</li>
+</ul>
+<p><a href="#step5">← Step 5</a> · <a href="#step7">Next: Step 7 →</a></p>
+<hr />
+<p><a id="step7"></a></p>
+<h2>Step 7: Secrets, settings and first administrator</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTgwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzE4MCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzE4MCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNDQnIGN5PSc0MCcgcj0nMjYnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc0NCcgeT0nNDknIGZvbnQtc2l6ZT0nMjYnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz43PC90ZXh0Pjx0ZXh0IHg9Jzg0JyB5PSc0OScgZm9udC1zaXplPScyNCcgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J3N0YXJ0Jz5PbmUgQkZGIHNlY3JldCwgdGhyZWUgcGxhY2VzPC90ZXh0PjxyZWN0IHg9JzIwLjAnIHk9Jzg0JyB3aWR0aD0nMjY2LjY2NjY2NjY2NjY2NjcnIGhlaWdodD0nNzQnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nMTUzLjMzMzMzMzMzMzMzMzM0JyB5PScxMTcuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+QVBJIGZpbGU8L3RleHQ+PHRleHQgeD0nMTUzLjMzMzMzMzMzMzMzMzM0JyB5PScxMzguMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+cGFja2FnZXMvYmFja2VuZC8uZW52PC90ZXh0PjxsaW5lIHgxPScyODkuNjY2NjY2NjY2NjY2NycgeTE9JzEyMScgeDI9JzMxMy42NjY2NjY2NjY2NjY3JyB5Mj0nMTIxJyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nMzEzLjY2NjY2NjY2NjY2NjcsMTIxIDMwNC43LDExNi43IDMwNC43LDEyNS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nMzE2LjY2NjY2NjY2NjY2NjcnIHk9Jzg0JyB3aWR0aD0nMjY2LjY2NjY2NjY2NjY2NjcnIGhlaWdodD0nNzQnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nNDUwLjAnIHk9JzExNy4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5XZWJzaXRlIGZpbGU8L3RleHQ+PHRleHQgeD0nNDUwLjAnIHk9JzEzOC4wJyBmb250LXNpemU9JzEyJyBmaWxsPScjNGI1NTYzJyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5wYWNrYWdlcy9mcm9udGVuZC8uZW52LmxvY2FsPC90ZXh0PjxsaW5lIHgxPSc1ODYuMzMzMzMzMzMzMzMzNCcgeTE9JzEyMScgeDI9JzYxMC4zMzMzMzMzMzMzMzM0JyB5Mj0nMTIxJyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nNjEwLjMzMzMzMzMzMzMzMzQsMTIxIDYwMS4zLDExNi43IDYwMS4zLDEyNS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nNjEzLjMzMzMzMzMzMzMzMzQnIHk9Jzg0JyB3aWR0aD0nMjY2LjY2NjY2NjY2NjY2NjcnIGhlaWdodD0nNzQnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nNzQ2LjY2NjY2NjY2NjY2NjcnIHk9JzExNy4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5EYXRhYmFzZTwvdGV4dD48dGV4dCB4PSc3NDYuNjY2NjY2NjY2NjY2NycgeT0nMTM4LjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPnN5c3RlbV9zZWNyZXRzIHRhYmxlPC90ZXh0Pjwvc3ZnPg==" alt="Step 7: The same secret goes in three places" /></p>
+<h3>7.1 Make five random values</h3>
+<p>Run this <strong>three</strong> times (three database passwords):</p>
+<pre><code class="language-bash">node -e &quot;console.log(require('crypto').randomBytes(24).toString('hex'))&quot;
+</code></pre>
+<p>Run this <strong>twice</strong> (the BFF secret and the CSRF secret):</p>
+<pre><code class="language-bash">node -e &quot;console.log(require('crypto').randomBytes(32).toString('hex'))&quot;
+</code></pre>
+<p>All five must be different.</p>
+<h3>7.2 Put them into the database</h3>
+<p>Open the database (the last command of Step 5). Set the three passwords; each one is asked twice and nothing shows while you type:</p>
+<pre><code class="language-text">\password ipr_app
+\password ipr_scanner
+\password ipr_worker
+</code></pre>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTEwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzExMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzExMCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PHJlY3QgeD0nNicgeT0nNicgd2lkdGg9Jzg4OCcgaGVpZ2h0PSc5OCcgcng9JzEyJyBmaWxsPScjZmZmMWYyJyBzdHJva2U9JyM4YjAwMDAnIHN0cm9rZS13aWR0aD0nMycvPjxwb2x5Z29uIHBvaW50cz0nNjIsMjQgMTAyLDkwIDIyLDkwJyBmaWxsPScjOGIwMDAwJy8+PHRleHQgeD0nNjInIHk9JzgyJyBmb250LXNpemU9JzM0JyBmaWxsPSd3aGl0ZScgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+ITwvdGV4dD48dGV4dCB4PScxMjYnIHk9JzUyJyBmb250LXNpemU9JzI0JyBmaWxsPScjOGIwMDAwJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nc3RhcnQnPlNUT1AuIERvIG5vdCBza2lwIHRoaXMuPC90ZXh0Pjx0ZXh0IHg9JzEyNicgeT0nODInIGZvbnQtc2l6ZT0nMTYnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdzdGFydCc+VGhlIGRhdGFiYXNlIG5lZWRzIHRoZSBzYW1lIEJGRiBzZWNyZXQgYXMgdGhlIHR3byBzZXR0aW5ncyBmaWxlcywgb3Igc2lnbi1pbiBmYWlscy48L3RleHQ+PC9zdmc+" alt="Do not skip: the database needs the BFF secret too" /></p>
+<p>Replace <code>PASTE_BFF_SECRET</code> with your BFF secret:</p>
+<pre><code class="language-sql">INSERT INTO auth_internal.system_secrets (key_name, secret_key_hex)
+VALUES ('bff_assertion_key', 'PASTE_BFF_SECRET')
+ON CONFLICT (key_name) DO UPDATE SET secret_key_hex = EXCLUDED.secret_key_hex;
+</code></pre>
+<p>Type <code>\q</code> to leave.</p>
+<h3>7.3 Create the API settings file</h3>
+<p>The file is <code>packages/backend/.env</code>.</p>
+<details data-os="windows">
+<summary>🪟 Windows</summary>
+<pre><code class="language-powershell">notepad packages\backend\.env
+</code></pre>
+</details>
+<details data-os="mac">
+<summary>🍎 macOS</summary>
+<pre><code class="language-bash">nano packages/backend/.env
+</code></pre>
+<p>Save with Ctrl+O, Enter, then Ctrl+X.</p>
+</details>
+<details data-os="linux">
+<summary>🐧 Linux</summary>
+<pre><code class="language-bash">nano packages/backend/.env
+</code></pre>
+<p>Save with Ctrl+O, Enter, then Ctrl+X.</p>
+</details>
+<p>Paste this and replace the words in small letters:</p>
+<pre><code class="language-ini">NODE_ENV=development
+PORT=4000
+CORS_ORIGIN=http://localhost:3000
+APP_BASE_URL=http://localhost:3000
+TRUST_PROXY=false
+LOG_LEVEL=info
+
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=ipr_local_dev
+DB_USER=ipr_app
+DB_PASSWORD=password_1
+DB_SSL=false
+
+SCANNER_DB_USER=ipr_scanner
+SCANNER_DB_PASSWORD=password_2
+WORKER_DB_USER=ipr_worker
+WORKER_DB_PASSWORD=password_3
+
+BFF_SHARED_SECRET=bff_secret
+CSRF_SECRET=csrf_secret
+
+ANTIVIRUS_ENGINE=clamav
+CLAMAV_HOST=127.0.0.1
+CLAMAV_PORT=3310
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=iprcell@paruluniversity.ac.in
+SMTP_PASSWORD=the_16_letter_app_password
+</code></pre>
+<h3>7.4 Create the website settings file</h3>
+<p>The file is <code>packages/frontend/.env.local</code> (create it the same way). The two secrets must be <strong>exactly the same</strong> as above.</p>
+<pre><code class="language-ini">BACKEND_INTERNAL_URL=http://localhost:4000
+NEXT_PUBLIC_BACKEND_URL=http://localhost:4000
+BFF_SHARED_SECRET=bff_secret
+CSRF_SECRET=csrf_secret
+NEXT_PUBLIC_IPR_CELL_EMAIL=iprcell@paruluniversity.ac.in
+</code></pre>
+<h3>7.5 Create the first administrator</h3>
+<p>Registration only creates students and faculty, so the first administrator is added by hand.</p>
+<pre><code class="language-bash">cd packages/backend
+</code></pre>
+<p>Use a password of at least 12 characters (it is visible as you type):</p>
+<pre><code class="language-bash">node -e &quot;const rl=require('readline').createInterface({input:process.stdin,output:process.stdout});rl.question('Password: ',async p=&gt;{rl.close();console.log(await require('argon2').hash(p,{type:2,memoryCost:65536,timeCost:3,parallelism:4}))})&quot;
+</code></pre>
+<pre><code class="language-bash">cd ../..
+</code></pre>
+<p>Copy the whole line that starts with <code>$argon2id$</code>. Open the database again and run this with your email (small letters), name and that line:</p>
+<pre><code class="language-sql">WITH u AS (
+  INSERT INTO public.portal_users (email, full_name, roles)
+  VALUES ('your.name@paruluniversity.ac.in', 'Your Name', ARRAY['Administrator'])
+  RETURNING id
+)
+INSERT INTO auth_internal.user_credentials (user_id, password_hash)
+SELECT id, 'PASTE_HASH' FROM u;
+</code></pre>
+<p>Type <code>\q</code> to leave, then close that terminal window.</p>
+<p><strong>Before you continue</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> Both settings files exist</li>
+<li class="task"><input type="checkbox" class="tick"> The BFF secret is the same in <strong>three</strong> places: both files and the database</li>
+<li class="task"><input type="checkbox" class="tick"> The administrator was created (<code>INSERT 0 1</code>)</li>
+</ul>
+<p><a href="#step6">← Step 6</a> · <a href="#step8">Next: Step 8 →</a></p>
+<hr />
+<p><a id="step8"></a></p>
+<h2>Step 8: Run the project</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTgwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzE4MCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzE4MCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNDQnIGN5PSc0MCcgcj0nMjYnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc0NCcgeT0nNDknIGZvbnQtc2l6ZT0nMjYnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz44PC90ZXh0Pjx0ZXh0IHg9Jzg0JyB5PSc0OScgZm9udC1zaXplPScyNCcgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J3N0YXJ0Jz5SdW46IHRocmVlIHRoaW5ncyBhdCBvbmNlPC90ZXh0PjxyZWN0IHg9JzIwLjAnIHk9Jzg0JyB3aWR0aD0nMTkyLjUnIGhlaWdodD0nNzQnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nMTE2LjI1JyB5PScxMTcuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+V2luZG93IDE8L3RleHQ+PHRleHQgeD0nMTE2LjI1JyB5PScxMzguMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+dmlydXMgc2Nhbm5lcjwvdGV4dD48bGluZSB4MT0nMjE1LjUnIHkxPScxMjEnIHgyPScyMzkuNScgeTI9JzEyMScgc3Ryb2tlPScjNGI1NTYzJyBzdHJva2Utd2lkdGg9JzInLz48cG9seWdvbiBwb2ludHM9JzIzOS41LDEyMSAyMzAuNSwxMTYuNyAyMzAuNSwxMjUuMycgZmlsbD0nIzRiNTU2MycvPjxyZWN0IHg9JzI0Mi41JyB5PSc4NCcgd2lkdGg9JzE5Mi41JyBoZWlnaHQ9Jzc0JyByeD0nMTAnIGZpbGw9J3doaXRlJyBzdHJva2U9JyM4YjAwMDAnIHN0cm9rZS13aWR0aD0nMicvPjx0ZXh0IHg9JzMzOC43NScgeT0nMTE3LjAnIGZvbnQtc2l6ZT0nMTUnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPldpbmRvdyAyPC90ZXh0Pjx0ZXh0IHg9JzMzOC43NScgeT0nMTM4LjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPkFQSTwvdGV4dD48bGluZSB4MT0nNDM4LjAnIHkxPScxMjEnIHgyPSc0NjIuMCcgeTI9JzEyMScgc3Ryb2tlPScjNGI1NTYzJyBzdHJva2Utd2lkdGg9JzInLz48cG9seWdvbiBwb2ludHM9JzQ2Mi4wLDEyMSA0NTMuMCwxMTYuNyA0NTMuMCwxMjUuMycgZmlsbD0nIzRiNTU2MycvPjxyZWN0IHg9JzQ2NS4wJyB5PSc4NCcgd2lkdGg9JzE5Mi41JyBoZWlnaHQ9Jzc0JyByeD0nMTAnIGZpbGw9J3doaXRlJyBzdHJva2U9JyM4YjAwMDAnIHN0cm9rZS13aWR0aD0nMicvPjx0ZXh0IHg9JzU2MS4yNScgeT0nMTE3LjAnIGZvbnQtc2l6ZT0nMTUnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPldpbmRvdyAzPC90ZXh0Pjx0ZXh0IHg9JzU2MS4yNScgeT0nMTM4LjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPndlYnNpdGU8L3RleHQ+PGxpbmUgeDE9JzY2MC41JyB5MT0nMTIxJyB4Mj0nNjg0LjUnIHkyPScxMjEnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSc2ODQuNSwxMjEgNjc1LjUsMTE2LjcgNjc1LjUsMTI1LjMnIGZpbGw9JyM0YjU1NjMnLz48cmVjdCB4PSc2ODcuNScgeT0nODQnIHdpZHRoPScxOTIuNScgaGVpZ2h0PSc3NCcgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc3ODMuNzUnIHk9JzExNy4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5Ccm93c2VyPC90ZXh0Pjx0ZXh0IHg9Jzc4My43NScgeT0nMTM4LjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPmxvY2FsaG9zdDozMDAwPC90ZXh0Pjwvc3ZnPg==" alt="Step 8: Three terminal windows" /></p>
+<p>Keep the virus scanner running (Step 4; on Linux it already runs by itself). Open two more terminals <strong>inside the project folder</strong>.</p>
+<p>API window:</p>
+<pre><code class="language-bash">pnpm --filter @ipr/backend run dev
+</code></pre>
+<p>Website window:</p>
+<pre><code class="language-bash">pnpm --filter @ipr/frontend run dev
+</code></pre>
+<p>The API window should show the database connections, <code>Antivirus engine reachable</code> and <code>API started</code>. Open http://localhost:3000 and sign in with your administrator account.</p>
+<p>Check that mail works:</p>
+<pre><code class="language-bash">cd packages/backend
+</code></pre>
+<pre><code class="language-bash">pnpm exec tsx src/scripts/test-email.ts
+</code></pre>
+<pre><code class="language-bash">cd ../..
+</code></pre>
+<p>Inside the portal, as Administrator: add the <strong>institutes</strong>, fill in the <strong>Patent Agent</strong> details and signature, then create the other accounts under <strong>Users</strong>.</p>
+<p>To stop the project, press Ctrl+C in each window.</p>
+<p><strong>Before you continue</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> The sign-in page opens and I can sign in</li>
+<li class="task"><input type="checkbox" class="tick"> The mail test succeeded</li>
+<li class="task"><input type="checkbox" class="tick"> A file upload works</li>
+</ul>
+<p><a href="#step7">← Step 7</a> · <a href="#step9">Next: Step 9 →</a></p>
+<hr />
+<p><a id="step9"></a></p>
+<h2>Step 9: Publish changes and update the server</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTgwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzE4MCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzE4MCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PGNpcmNsZSBjeD0nNDQnIGN5PSc0MCcgcj0nMjYnIGZpbGw9JyM4YjAwMDAnLz48dGV4dCB4PSc0NCcgeT0nNDknIGZvbnQtc2l6ZT0nMjYnIGZpbGw9J3doaXRlJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz45PC90ZXh0Pjx0ZXh0IHg9Jzg0JyB5PSc0OScgZm9udC1zaXplPScyNCcgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J3N0YXJ0Jz5Gcm9tIHlvdXIgY29tcHV0ZXIgdG8gdGhlIGxpdmUgd2Vic2l0ZTwvdGV4dD48cmVjdCB4PScyMC4wJyB5PSc4NCcgd2lkdGg9JzE5Mi41JyBoZWlnaHQ9Jzc0JyByeD0nMTAnIGZpbGw9J3doaXRlJyBzdHJva2U9JyM4YjAwMDAnIHN0cm9rZS13aWR0aD0nMicvPjx0ZXh0IHg9JzExNi4yNScgeT0nMTE3LjAnIGZvbnQtc2l6ZT0nMTUnIGZpbGw9JyMxMTE4MjcnIGZvbnQtd2VpZ2h0PSc3MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPllvdXIgY29tcHV0ZXI8L3RleHQ+PHRleHQgeD0nMTE2LjI1JyB5PScxMzguMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2hhbmdlIGFuZCB0ZXN0PC90ZXh0PjxsaW5lIHgxPScyMTUuNScgeTE9JzEyMScgeDI9JzIzOS41JyB5Mj0nMTIxJyBzdHJva2U9JyM0YjU1NjMnIHN0cm9rZS13aWR0aD0nMicvPjxwb2x5Z29uIHBvaW50cz0nMjM5LjUsMTIxIDIzMC41LDExNi43IDIzMC41LDEyNS4zJyBmaWxsPScjNGI1NTYzJy8+PHJlY3QgeD0nMjQyLjUnIHk9Jzg0JyB3aWR0aD0nMTkyLjUnIGhlaWdodD0nNzQnIHJ4PScxMCcgZmlsbD0nd2hpdGUnIHN0cm9rZT0nIzhiMDAwMCcgc3Ryb2tlLXdpZHRoPScyJy8+PHRleHQgeD0nMzM4Ljc1JyB5PScxMTcuMCcgZm9udC1zaXplPScxNScgZmlsbD0nIzExMTgyNycgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+R2l0SHViPC90ZXh0Pjx0ZXh0IHg9JzMzOC43NScgeT0nMTM4LjAnIGZvbnQtc2l6ZT0nMTInIGZpbGw9JyM0YjU1NjMnIGZvbnQtd2VpZ2h0PSc0MDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnPnB1bGwgcmVxdWVzdCwgbWVyZ2U8L3RleHQ+PGxpbmUgeDE9JzQzOC4wJyB5MT0nMTIxJyB4Mj0nNDYyLjAnIHkyPScxMjEnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSc0NjIuMCwxMjEgNDUzLjAsMTE2LjcgNDUzLjAsMTI1LjMnIGZpbGw9JyM0YjU1NjMnLz48cmVjdCB4PSc0NjUuMCcgeT0nODQnIHdpZHRoPScxOTIuNScgaGVpZ2h0PSc3NCcgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc1NjEuMjUnIHk9JzExNy4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5TZXJ2ZXI8L3RleHQ+PHRleHQgeD0nNTYxLjI1JyB5PScxMzguMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+cHVsbCwgYnVpbGQsIHJlc3RhcnQ8L3RleHQ+PGxpbmUgeDE9JzY2MC41JyB5MT0nMTIxJyB4Mj0nNjg0LjUnIHkyPScxMjEnIHN0cm9rZT0nIzRiNTU2Mycgc3Ryb2tlLXdpZHRoPScyJy8+PHBvbHlnb24gcG9pbnRzPSc2ODQuNSwxMjEgNjc1LjUsMTE2LjcgNjc1LjUsMTI1LjMnIGZpbGw9JyM0YjU1NjMnLz48cmVjdCB4PSc2ODcuNScgeT0nODQnIHdpZHRoPScxOTIuNScgaGVpZ2h0PSc3NCcgcng9JzEwJyBmaWxsPSd3aGl0ZScgc3Ryb2tlPScjOGIwMDAwJyBzdHJva2Utd2lkdGg9JzInLz48dGV4dCB4PSc3ODMuNzUnIHk9JzExNy4wJyBmb250LXNpemU9JzE1JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJz5MaXZlIHNpdGU8L3RleHQ+PHRleHQgeD0nNzgzLjc1JyB5PScxMzguMCcgZm9udC1zaXplPScxMicgZmlsbD0nIzRiNTU2MycgZm9udC13ZWlnaHQ9JzQwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2hlY2sgaXQ8L3RleHQ+PC9zdmc+" alt="Step 9: The path of a change from your PC to the live website" /></p>
+<p>Live website: https://iprcell.paruluniversity.ac.in</p>
+<h3>9.1 Check your change on your computer</h3>
+<pre><code class="language-bash">pnpm run typecheck
+</code></pre>
+<pre><code class="language-bash">pnpm run lint
+</code></pre>
+<pre><code class="language-bash">pnpm test
+</code></pre>
+<h3>9.2 Send it to GitHub</h3>
+<p>Make a branch (change the name):</p>
+<pre><code class="language-bash">git switch -c my-change
+</code></pre>
+<pre><code class="language-bash">git status
+</code></pre>
+<p>Check the list. It must <strong>not</strong> contain <code>.env</code> files, passwords, database copies or this <code>setup-guide</code> folder.</p>
+<pre><code class="language-bash">git add -A
+</code></pre>
+<pre><code class="language-bash">git commit -m &quot;Describe what you changed&quot;
+</code></pre>
+<pre><code class="language-bash">git push -u origin my-change
+</code></pre>
+<p>Open the link that is printed, create the <strong>pull request</strong>, wait until the checks are green, then <strong>merge</strong>. Afterwards:</p>
+<pre><code class="language-bash">git switch main
+</code></pre>
+<pre><code class="language-bash">git pull --ff-only
+</code></pre>
+<h3>9.3 Log in to the server</h3>
+<p>Ask the university IT team for the <strong>server username, server address and password</strong>. They are not written here on purpose. You must be on a network that is allowed to reach the server. The same command works in PowerShell and in Terminal:</p>
+<pre><code class="language-text">ssh USERNAME@SERVER_ADDRESS
+</code></pre>
+<p>The password does not show while you type. Type <code>exit</code> to leave.</p>
+<h3>9.4 Update, one command at a time</h3>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTEwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzExMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzExMCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PHJlY3QgeD0nNicgeT0nNicgd2lkdGg9Jzg4OCcgaGVpZ2h0PSc5OCcgcng9JzEyJyBmaWxsPScjZmZmMWYyJyBzdHJva2U9JyM4YjAwMDAnIHN0cm9rZS13aWR0aD0nMycvPjxwb2x5Z29uIHBvaW50cz0nNjIsMjQgMTAyLDkwIDIyLDkwJyBmaWxsPScjOGIwMDAwJy8+PHRleHQgeD0nNjInIHk9JzgyJyBmb250LXNpemU9JzM0JyBmaWxsPSd3aGl0ZScgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+ITwvdGV4dD48dGV4dCB4PScxMjYnIHk9JzUyJyBmb250LXNpemU9JzI0JyBmaWxsPScjOGIwMDAwJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nc3RhcnQnPlJ1biBvbmUgY29tbWFuZC4gUmVhZCB0aGUgcmVzdWx0LiBUaGVuIHRoZSBuZXh0LjwvdGV4dD48dGV4dCB4PScxMjYnIHk9JzgyJyBmb250LXNpemU9JzE2JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nc3RhcnQnPklmIGEgY29tbWFuZCBzaG93cyBhbiBlcnJvciwgc3RvcCBhbmQgb3BlbiAmcXVvdDtXaGVuIHNvbWV0aGluZyBmYWlscyZxdW90Oy48L3RleHQ+PC9zdmc+" alt="Stop at the first error" /></p>
+<p><strong>All commands below run on the server</strong>, after <code>ssh</code>.</p>
+<p><strong>1.</strong> Back up first:</p>
+<pre><code class="language-bash">sudo /usr/local/sbin/ipr-backup
+</code></pre>
+<p><strong>2.</strong> Note the current version. <strong>Write down the short code it prints</strong>; you need it to go back.</p>
+<pre><code class="language-bash">sudo -u ipr git -C /srv/ipr/app rev-parse --short HEAD
+</code></pre>
+<p><strong>3.</strong> Get the new code:</p>
+<pre><code class="language-bash">sudo -u ipr git -C /srv/ipr/app pull --ff-only
+</code></pre>
+<p><strong>4.</strong> See whether there are new database files. Replace <code>OLD</code> with the code from command 2:</p>
+<pre><code class="language-bash">sudo -u ipr git -C /srv/ipr/app diff --name-only OLD HEAD -- packages/backend/migrations
+</code></pre>
+<p><strong>5.</strong> Only if command 4 listed a file: run each <strong>new</strong> file once, in number order. Replace <code>FILE_NAME.sql</code>:</p>
+<pre><code class="language-bash">sudo cat /srv/ipr/app/packages/backend/migrations/FILE_NAME.sql | sudo -u postgres psql -d ipr_portal -v ON_ERROR_STOP=1
+</code></pre>
+<p>It should end with <code>COMMIT</code>. If the file has no <code>BEGIN;</code> line, add <code>--single-transaction</code> at the end of the command.</p>
+<p><strong>6.</strong> Stop the website (visitors cannot use it until command 8):</p>
+<pre><code class="language-bash">sudo systemctl stop ipr-frontend
+</code></pre>
+<p><strong>7.</strong> Build. This takes a few minutes:</p>
+<pre><code class="language-bash">sudo -u ipr -H bash -c 'cd /srv/ipr/app &amp;&amp; pnpm install --frozen-lockfile &amp;&amp; pnpm --filter @ipr/shared run build &amp;&amp; pnpm --filter @ipr/backend run build &amp;&amp; pnpm --filter @ipr/frontend run build'
+</code></pre>
+<p><strong>8.</strong> Start again:</p>
+<pre><code class="language-bash">sudo systemctl restart ipr-backend ipr-frontend
+</code></pre>
+<p><strong>9.</strong> Check. Both lines must say <code>active</code>:</p>
+<pre><code class="language-bash">systemctl is-active ipr-frontend ipr-backend
+</code></pre>
+<pre><code class="language-bash">curl -s -o /dev/null -w &quot;website %{http_code}\n&quot; https://iprcell.paruluniversity.ac.in/login
+</code></pre>
+<p>It should print <code>website 200</code>. Then open the website, sign in, and try what you changed.</p>
+<p><strong>Update finished when</strong></p>
+<ul>
+<li class="task"><input type="checkbox" class="tick"> I made the backup and wrote down the old version code</li>
+<li class="task"><input type="checkbox" class="tick"> New database files (if any) ended with <code>COMMIT</code></li>
+<li class="task"><input type="checkbox" class="tick"> Both services say <code>active</code> and the website prints 200</li>
+<li class="task"><input type="checkbox" class="tick"> I signed in on the live website</li>
+</ul>
+<hr />
+<p><a id="failures"></a></p>
+<h2>When something fails</h2>
+<p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MDAgMTEwJyB3aWR0aD0nOTAwJyBoZWlnaHQ9JzExMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmJz48cmVjdCB3aWR0aD0nOTAwJyBoZWlnaHQ9JzExMCcgcng9JzE0JyBmaWxsPScjZmFmN2YyJy8+PHJlY3QgeD0nNicgeT0nNicgd2lkdGg9Jzg4OCcgaGVpZ2h0PSc5OCcgcng9JzEyJyBmaWxsPScjZmZmMWYyJyBzdHJva2U9JyM4YjAwMDAnIHN0cm9rZS13aWR0aD0nMycvPjxwb2x5Z29uIHBvaW50cz0nNjIsMjQgMTAyLDkwIDIyLDkwJyBmaWxsPScjOGIwMDAwJy8+PHRleHQgeD0nNjInIHk9JzgyJyBmb250LXNpemU9JzM0JyBmaWxsPSd3aGl0ZScgZm9udC13ZWlnaHQ9JzcwMCcgdGV4dC1hbmNob3I9J21pZGRsZSc+ITwvdGV4dD48dGV4dCB4PScxMjYnIHk9JzUyJyBmb250LXNpemU9JzI0JyBmaWxsPScjOGIwMDAwJyBmb250LXdlaWdodD0nNzAwJyB0ZXh0LWFuY2hvcj0nc3RhcnQnPlNvbWV0aGluZyBmYWlsZWQ/IFN0YXkgY2FsbSBhbmQgcmVhZCB0aGUgbG9nLjwvdGV4dD48dGV4dCB4PScxMjYnIHk9JzgyJyBmb250LXNpemU9JzE2JyBmaWxsPScjMTExODI3JyBmb250LXdlaWdodD0nNDAwJyB0ZXh0LWFuY2hvcj0nc3RhcnQnPkRvIG5vdCBkZWxldGUgZmlsZXMgb3IgZGF0YWJhc2VzIHRvICZxdW90O2ZpeCZxdW90OyBpdC48L3RleHQ+PC9zdmc+" alt="If something fails: read the log first" /></p>
+<p>All commands are for the <strong>server</strong>. Click the problem you see.</p>
+<details>
+<summary>Website or API is not "active" (failed / activating)</summary>
+<p>Read the log. The last lines say why.</p>
+<pre><code class="language-bash">sudo journalctl -u ipr-frontend -n 50 --no-pager
+</code></pre>
+<pre><code class="language-bash">sudo journalctl -u ipr-backend -n 50 --no-pager
+</code></pre>
+<p>For the website, check that the build is complete. If this file is missing, run commands 7 and 8 again.</p>
+<pre><code class="language-bash">sudo ls /srv/ipr/app/packages/frontend/.next/BUILD_ID
+</code></pre>
+<pre><code class="language-bash">sudo systemctl restart ipr-backend ipr-frontend
+</code></pre>
+</details>
+<details>
+<summary>git pull fails: "local changes would be overwritten" or "not possible to fast-forward"</summary>
+<p>Someone changed files directly on the server. Look first:</p>
+<pre><code class="language-bash">sudo -u ipr git -C /srv/ipr/app status
+</code></pre>
+<p>Set those changes aside (they are kept, not deleted), then pull again:</p>
+<pre><code class="language-bash">sudo -u ipr git -C /srv/ipr/app stash
+</code></pre>
+<p>If it still fails, stop and ask the developer.</p>
+</details>
+<details>
+<summary>git pull fails: "could not resolve host" or it hangs</summary>
+<p>The server cannot reach GitHub. Test it; if this fails too, ask university IT.</p>
+<pre><code class="language-bash">curl -I https://github.com
+</code></pre>
+</details>
+<details>
+<summary>Database file: "Permission denied"</summary>
+<p>The <code>postgres</code> user cannot read the app folder. Use the form with <code>sudo cat</code>:</p>
+<pre><code class="language-bash">sudo cat /srv/ipr/app/packages/backend/migrations/FILE_NAME.sql | sudo -u postgres psql -d ipr_portal -v ON_ERROR_STOP=1
+</code></pre>
+</details>
+<details>
+<summary>Database file: "No such file or directory"</summary>
+<p>The new code is not on the server. Check that the pull request was merged, run command 3 again, then list the files:</p>
+<pre><code class="language-bash">sudo ls /srv/ipr/app/packages/backend/migrations
+</code></pre>
+</details>
+<details>
+<summary>Database file: "already exists" or another ERROR</summary>
+<p>&quot;already exists&quot; usually means that file was run before. <strong>Do not delete anything and do not run other files again.</strong> Copy the whole output and ask the developer.</p>
+</details>
+<details>
+<summary>The build fails</summary>
+<p>Check free disk and memory:</p>
+<pre><code class="language-bash">df -h /
+</code></pre>
+<pre><code class="language-bash">free -h
+</code></pre>
+<p>Run command 7 again and read the <strong>first</strong> error. If you cannot fix it, go back to the old version (last item in this list).</p>
+</details>
+<details>
+<summary>The browser shows "502 Bad Gateway"</summary>
+<p>nginx is running but the website or API is not.</p>
+<pre><code class="language-bash">systemctl is-active nginx ipr-frontend ipr-backend
+</code></pre>
+<pre><code class="language-bash">sudo tail -n 30 /var/log/nginx/error.log
+</code></pre>
+<pre><code class="language-bash">sudo systemctl restart ipr-backend ipr-frontend
+</code></pre>
+</details>
+<details>
+<summary>The website does not open at all</summary>
+<pre><code class="language-bash">sudo nginx -t
+</code></pre>
+<pre><code class="language-bash">sudo systemctl restart nginx
+</code></pre>
+<pre><code class="language-bash">sudo ufw status
+</code></pre>
+<p>Type the address with <code>https://</code>. Plain <code>http://</code> may be blocked by the university network.</p>
+</details>
+<details>
+<summary>Browser warns about the certificate</summary>
+<pre><code class="language-bash">sudo certbot certificates
+</code></pre>
+<pre><code class="language-bash">sudo certbot renew
+</code></pre>
+<pre><code class="language-bash">sudo systemctl reload nginx
+</code></pre>
+</details>
+<details>
+<summary>"Port already in use" in a log</summary>
+<p>See which program holds the port:</p>
+<pre><code class="language-bash">sudo ss -ltnp | grep -E ':3000|:4000'
+</code></pre>
+<pre><code class="language-bash">sudo systemctl restart ipr-backend ipr-frontend
+</code></pre>
+</details>
+<details>
+<summary>File uploads are refused</summary>
+<p>This must answer <code>PONG</code>:</p>
+<pre><code class="language-bash">echo PING | timeout 60 nc 127.0.0.1 3310
+</code></pre>
+<pre><code class="language-bash">sudo systemctl restart clamav-daemon.socket clamav-daemon clamav-freshclam
+</code></pre>
+<pre><code class="language-bash">sudo journalctl -u clamav-daemon -n 30 --no-pager
+</code></pre>
+</details>
+<details>
+<summary>Emails do not arrive (including password reset)</summary>
+<pre><code class="language-bash">sudo -u ipr -H bash -c 'cd /srv/ipr/app/packages/backend &amp;&amp; node dist/scripts/test-email.js'
+</code></pre>
+<p>If it fails, create a new app password (Step 6) and put it after <code>SMTP_PASSWORD=</code>:</p>
+<pre><code class="language-bash">sudo nano /srv/ipr/app/packages/backend/.env
+</code></pre>
+<pre><code class="language-bash">sudo systemctl restart ipr-backend
+</code></pre>
+</details>
+<details>
+<summary>Sign-in says "Request assertion could not be verified"</summary>
+<p>The BFF secret differs between the two settings files and the database. Make all three the same (Step 7.2), then restart both services. Do not copy the secret into chat or email.</p>
+</details>
+<details>
+<summary>The disk is full</summary>
+<pre><code class="language-bash">df -h /
+</code></pre>
+<pre><code class="language-bash">sudo du -sh /var/backups/ipr /srv/ipr/storage /var/log
+</code></pre>
+<p>Do not delete uploaded files in <code>/srv/ipr/storage</code>. Ask the developer or IT before removing anything.</p>
+</details>
+<details>
+<summary>The new version is broken: go back to the old one</summary>
+<p>Use the short code you wrote down in command 2 (replace <code>OLD</code>):</p>
+<pre><code class="language-bash">sudo -u ipr git -C /srv/ipr/app reset --keep OLD
+</code></pre>
+<p>Then run commands 6, 7, 8 and 9 again.</p>
+<p>This brings back the old <strong>code</strong> only. It does not undo database files. Backups are in <code>/var/backups/ipr</code>; restoring one replaces newer data, so ask the developer first.</p>
+<pre><code class="language-bash">sudo ls -lh /var/backups/ipr
+</code></pre>
+</details>
+<hr />
+<p><a id="appendix"></a></p>
+<h2>Appendix: build a new server from zero</h2>
+<p><strong>Not needed for updates.</strong> The live server is already set up. Use this only to rebuild on a new, empty server.</p>
+<details>
+<summary>Show the full server installation (Ubuntu 24.04)</summary>
+<p>You need: SSH access with <code>sudo</code>, at least 4 CPU cores, 8 GB RAM and 40 GB disk, a domain whose DNS A record points to the server, and ports 80 and 443 open from the internet. The examples use <code>iprcell.paruluniversity.ac.in</code>; change it if yours differs.</p>
+<h3>2.1 Install the software</h3>
+<pre><code class="language-bash">sudo apt update &amp;&amp; sudo apt upgrade -y
+</code></pre>
+<pre><code class="language-bash">sudo apt install -y git curl ca-certificates openssl nginx postgresql-common clamav clamav-daemon certbot
+</code></pre>
+<pre><code class="language-bash">curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+</code></pre>
+<pre><code class="language-bash">sudo apt install -y nodejs
+</code></pre>
+<pre><code class="language-bash">sudo npm install -g pnpm@8.15.6
+</code></pre>
+<pre><code class="language-bash">sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+</code></pre>
+<pre><code class="language-bash">sudo apt install -y postgresql-19
+</code></pre>
+<pre><code class="language-bash">sudo ufw allow OpenSSH &amp;&amp; sudo ufw allow 'Nginx Full' &amp;&amp; sudo ufw enable
+</code></pre>
+<h3>2.2 Set up ClamAV</h3>
+<p>This makes the scanner listen on <code>127.0.0.1:3310</code> and start at boot.</p>
+<pre><code class="language-bash">sudo mkdir -p /etc/systemd/system/clamav-daemon.socket.d
+printf '[Socket]\nListenStream=127.0.0.1:3310\n' | sudo tee /etc/systemd/system/clamav-daemon.socket.d/tcp.conf
+sudo sed -i '/^StreamMaxLength\|^MaxFileSize/d' /etc/clamav/clamd.conf
+printf 'StreamMaxLength 50M\nMaxFileSize 50M\n' | sudo tee -a /etc/clamav/clamd.conf
+sudo systemctl daemon-reload
+sudo systemctl enable clamav-freshclam clamav-daemon
+sudo systemctl restart clamav-freshclam clamav-daemon.socket clamav-daemon
+</code></pre>
+<p>The first definition download takes a few minutes. Then this must answer <code>PONG</code>:</p>
+<pre><code class="language-bash">echo PING | timeout 60 nc 127.0.0.1 3310
+</code></pre>
+<h3>2.3 Get the code and create the database</h3>
+<pre><code class="language-bash">sudo useradd --system --create-home --home-dir /srv/ipr --shell /usr/sbin/nologin ipr
+sudo install -d -o ipr -g ipr -m 700 /srv/ipr/storage
+sudo chmod 755 /srv/ipr
+sudo -u ipr git clone https://github.com/nipun-25/IPR-Parul-University.git /srv/ipr/app
+sudo -u postgres createdb ipr_portal
+</code></pre>
+<p>The API requires an encrypted database connection in production. Create a certificate for it:</p>
+<pre><code class="language-bash">D=/etc/postgresql/19/main
+sudo openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj &quot;/CN=localhost&quot; -addext &quot;subjectAltName=DNS:localhost,IP:127.0.0.1&quot; -keyout $D/ipr-server.key -out $D/ipr-server.crt
+sudo chown postgres:postgres $D/ipr-server.key $D/ipr-server.crt
+sudo chmod 600 $D/ipr-server.key
+printf &quot;ssl = on\nssl_cert_file = '%s/ipr-server.crt'\nssl_key_file = '%s/ipr-server.key'\n&quot; $D $D | sudo tee $D/conf.d/ipr-ssl.conf
+sudo install -o ipr -g ipr -m 644 $D/ipr-server.crt /srv/ipr/db-ca.crt
+sudo systemctl restart postgresql
+</code></pre>
+<p>Run the migrations once, on the empty database:</p>
+<pre><code class="language-bash">for f in $(sudo find /srv/ipr/app/packages/backend/migrations -name '*.sql' | sort); do
+  echo &quot;== $(basename $f)&quot;
+  opt=&quot;&quot;; sudo grep -q '^BEGIN;' &quot;$f&quot; || opt=&quot;--single-transaction&quot;
+  sudo cat &quot;$f&quot; | sudo -u postgres psql -q -d ipr_portal -v ON_ERROR_STOP=1 $opt -f - || { echo &quot;FAILED: $f&quot;; break; }
+done
+echo &quot;finished&quot;
+</code></pre>
+<h3>2.4 Write the settings</h3>
+<p>This script generates all passwords and secrets, stores them in the database and writes both settings files. Nothing secret is printed. Change <code>URL</code>, <code>MAIL</code> and the contact lines first.</p>
+<pre><code class="language-bash">cat &gt; /tmp/setup-env.sh &lt;&lt;'END'
+set -euo pipefail
+URL=https://iprcell.paruluniversity.ac.in
+MAIL=iprcell@paruluniversity.ac.in
+BACK=/srv/ipr/app/packages/backend/.env
+FRONT=/srv/ipr/app/packages/frontend/.env.production.local
+APP=$(openssl rand -hex 24); SCAN=$(openssl rand -hex 24); WORK=$(openssl rand -hex 24)
+BFF=$(openssl rand -hex 32); CSRF=$(openssl rand -hex 32)
+
+sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d ipr_portal &lt;&lt;SQL
+ALTER ROLE ipr_app PASSWORD '$APP';
+ALTER ROLE ipr_scanner PASSWORD '$SCAN';
+ALTER ROLE ipr_worker PASSWORD '$WORK';
+INSERT INTO auth_internal.system_secrets (key_name, secret_key_hex) VALUES ('bff_assertion_key', '$BFF')
+ON CONFLICT (key_name) DO UPDATE SET secret_key_hex = EXCLUDED.secret_key_hex;
+SQL
+
+sudo -u ipr tee $BACK &gt;/dev/null &lt;&lt;ENV
+NODE_ENV=production
+PORT=4000
+CORS_ORIGIN=$URL
+APP_BASE_URL=$URL
+TRUST_PROXY=loopback
+LOG_LEVEL=info
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=ipr_portal
+DB_USER=ipr_app
+DB_PASSWORD=$APP
+DB_SSL=true
+DB_SSL_CA_PATH=/srv/ipr/db-ca.crt
+SCANNER_DB_USER=ipr_scanner
+SCANNER_DB_PASSWORD=$SCAN
+WORKER_DB_USER=ipr_worker
+WORKER_DB_PASSWORD=$WORK
+BFF_SHARED_SECRET=$BFF
+CSRF_SECRET=$CSRF
+STORAGE_ROOT=/srv/ipr/storage
+ANTIVIRUS_ENGINE=clamav
+CLAMAV_HOST=127.0.0.1
+CLAMAV_PORT=3310
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=$MAIL
+SMTP_PASSWORD=not-configured-yet
+ENV
+
+sudo -u ipr tee $FRONT &gt;/dev/null &lt;&lt;ENV
+BACKEND_INTERNAL_URL=http://127.0.0.1:4000
+NEXT_PUBLIC_BACKEND_URL=$URL
+BFF_SHARED_SECRET=$BFF
+CSRF_SECRET=$CSRF
+NEXT_PUBLIC_IPR_CELL_ADDRESS=Central IPR Cell Office, Parul University, Vadodara, Gujarat
+NEXT_PUBLIC_IPR_CELL_PHONE=+91 XXXXXXXXXX
+NEXT_PUBLIC_IPR_CELL_EMAIL=$MAIL
+ENV
+
+sudo chmod 600 $BACK $FRONT
+echo &quot;settings written&quot;
+END
+bash /tmp/setup-env.sh &amp;&amp; rm /tmp/setup-env.sh
+</code></pre>
+<p>Add the mail app password (Step 6): replace <code>not-configured-yet</code>, without spaces or quotes, then save with Ctrl+O, Enter, Ctrl+X.</p>
+<pre><code class="language-bash">sudo nano /srv/ipr/app/packages/backend/.env
+</code></pre>
+<h3>2.5 Build, check mail, create the administrator</h3>
+<pre><code class="language-bash">sudo -u ipr -H bash -c 'cd /srv/ipr/app &amp;&amp; pnpm install --frozen-lockfile &amp;&amp; pnpm --filter @ipr/shared run build &amp;&amp; pnpm --filter @ipr/backend run build &amp;&amp; pnpm --filter @ipr/frontend run build'
+</code></pre>
+<pre><code class="language-bash">sudo -u ipr -H bash -c 'cd /srv/ipr/app/packages/backend &amp;&amp; node dist/scripts/test-email.js'
+</code></pre>
+<pre><code class="language-bash">cat &gt; /tmp/make-admin.sh &lt;&lt;'EOF'
+set -euo pipefail
+read -rp &quot;Admin email: &quot; EMAIL
+read -rp &quot;Full name: &quot; NAME
+read -rsp &quot;Password (at least 12 characters): &quot; PASS; echo
+[ ${#PASS} -ge 12 ] || { echo &quot;Password too short&quot;; exit 1; }
+EMAIL=$(echo &quot;$EMAIL&quot; | tr 'A-Z' 'a-z')
+HASH=$(printf '%s' &quot;$PASS&quot; | sudo -u ipr bash -c 'cd /srv/ipr/app/packages/backend &amp;&amp; node -e &quot;const a=require(\&quot;argon2\&quot;);a.hash(require(\&quot;fs\&quot;).readFileSync(0,\&quot;utf8\&quot;),{type:a.argon2id,memoryCost:65536,timeCost:3,parallelism:4}).then(h=&gt;process.stdout.write(h))&quot;')
+sudo -u postgres psql -d ipr_portal -v ON_ERROR_STOP=1 -v email=&quot;$EMAIL&quot; -v name=&quot;$NAME&quot; &lt;&lt;SQL
+WITH u AS (
+  INSERT INTO public.portal_users (email, full_name, roles) VALUES (:'email', :'name', ARRAY['Administrator']) RETURNING id
+)
+INSERT INTO auth_internal.user_credentials (user_id, password_hash) SELECT id, '$HASH' FROM u;
+SQL
+echo &quot;Administrator created.&quot;
+EOF
+bash /tmp/make-admin.sh; rm /tmp/make-admin.sh
+</code></pre>
+<h3>2.6 Run the apps as services</h3>
+<pre><code class="language-bash">cat &gt; /tmp/setup-services.sh &lt;&lt;'END'
+set -euo pipefail
+NODE=$(command -v node)
+write_unit() {
+  sudo tee /etc/systemd/system/$1.service &gt;/dev/null &lt;&lt;UNIT
+[Unit]
+Description=$2
+After=network-online.target postgresql.service clamav-daemon.socket
+Wants=network-online.target
+
+[Service]
+User=ipr
+Group=ipr
+WorkingDirectory=$3
+Environment=NODE_ENV=production
+ExecStart=$NODE $4
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+}
+write_unit ipr-backend &quot;IPR Portal API&quot; /srv/ipr/app/packages/backend &quot;dist/server.js&quot;
+write_unit ipr-frontend &quot;IPR Portal web&quot; /srv/ipr/app/packages/frontend &quot;node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000&quot;
+sudo systemctl daemon-reload
+sudo systemctl enable ipr-backend ipr-frontend
+sudo systemctl restart ipr-backend ipr-frontend
+sleep 15
+systemctl is-active ipr-backend ipr-frontend
+curl -s -o /dev/null -w &quot;backend health %{http_code}\n&quot; http://127.0.0.1:4000/health
+curl -s -o /dev/null -w &quot;website %{http_code}\n&quot; http://127.0.0.1:3000/login
+END
+bash /tmp/setup-services.sh; rm /tmp/setup-services.sh
+</code></pre>
+<h3>2.7 nginx and HTTPS</h3>
+<p>First, serve port 80 so Let's Encrypt can check the domain:</p>
+<pre><code class="language-bash">sudo mkdir -p /var/www/letsencrypt
+sudo tee /etc/nginx/sites-available/ipr-portal &gt;/dev/null &lt;&lt;'NGINX'
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
+    location / { return 301 https://$host$request_uri; }
+}
+NGINX
+sudo ln -sfn /etc/nginx/sites-available/ipr-portal /etc/nginx/sites-enabled/ipr-portal
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+</code></pre>
+<p>Get the certificate. Running this accepts the Let's Encrypt terms of service.</p>
+<pre><code class="language-bash">sudo certbot certonly --webroot -w /var/www/letsencrypt -d iprcell.paruluniversity.ac.in --agree-tos --no-eff-email -m iprcell@paruluniversity.ac.in
+</code></pre>
+<p>Add the HTTPS site and automatic reload after renewal:</p>
+<pre><code class="language-bash">sudo tee -a /etc/nginx/sites-available/ipr-portal &gt;/dev/null &lt;&lt;'NGINX'
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    server_name _;
+    server_tokens off;
+    ssl_certificate /etc/letsencrypt/live/iprcell.paruluniversity.ac.in/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/iprcell.paruluniversity.ac.in/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 75M;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 300s;
+
+    location /api/v1/ { proxy_pass http://127.0.0.1:4000; }
+    location / { proxy_pass http://127.0.0.1:3000; }
+}
+NGINX
+sudo mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+printf '#!/bin/sh\nsystemctl reload nginx\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh &gt;/dev/null
+sudo chmod 755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx
+sudo certbot renew --dry-run
+</code></pre>
+<p>Open <code>https://iprcell.paruluniversity.ac.in/login</code> and sign in.</p>
+<h3>2.8 Nightly backups</h3>
+<pre><code class="language-bash">sudo tee /usr/local/sbin/ipr-backup &gt;/dev/null &lt;&lt;'BACKUP'
+#!/bin/bash
+set -euo pipefail
+umask 077
+DIR=/var/backups/ipr
+STAMP=$(date +%Y%m%d-%H%M)
+mkdir -p &quot;$DIR&quot;
+cd /
+runuser -u postgres -- pg_dump -Fc ipr_portal &gt; &quot;$DIR/db-$STAMP.dump&quot;
+runuser -u postgres -- pg_dumpall --roles-only &gt; &quot;$DIR/roles-$STAMP.sql&quot;
+tar -C /srv/ipr -czf &quot;$DIR/files-$STAMP.tar.gz&quot; storage
+tar -C / -czf &quot;$DIR/settings-$STAMP.tar.gz&quot; \
+  srv/ipr/app/packages/backend/.env \
+  srv/ipr/app/packages/frontend/.env.production.local \
+  srv/ipr/db-ca.crt \
+  etc/postgresql/19/main/ipr-server.crt \
+  etc/postgresql/19/main/ipr-server.key
+find &quot;$DIR&quot; -type f -mtime +14 -delete
+echo &quot;backup $STAMP done&quot;
+BACKUP
+sudo chmod 700 /usr/local/sbin/ipr-backup
+echo &quot;30 2 * * * root /usr/local/sbin/ipr-backup&quot; | sudo tee /etc/cron.d/ipr-backup &gt;/dev/null
+sudo /usr/local/sbin/ipr-backup
+</code></pre>
+<p>Also copy <code>/var/backups/ipr</code> to another machine. The backups contain passwords and keys, so keep them private.</p>
+</details>
+</main><script>
+const KEY='ipr-setup-ticks';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+const save=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
+const ticks=[...document.querySelectorAll('.tick')], state=load();
+function progress(){const n=ticks.filter(t=>t.checked).length;
+ document.getElementById('p').value=n;document.getElementById('c').textContent=n+' of '+ticks.length+' done';}
+ticks.forEach((t,i)=>{t.checked=!!state[i];t.onchange=()=>{state[i]=t.checked;save(state);progress()}});
+document.getElementById('p').max=ticks.length;progress();
+document.getElementById('reset').onclick=()=>{if(confirm('Clear all ticks?')){ticks.forEach(t=>t.checked=false);for(const k in state)delete state[k];save(state);progress()}};
+const osButtons=[...document.querySelectorAll('[data-pick]')];
+osButtons.forEach(b=>b.onclick=()=>{osButtons.forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('details[data-os]').forEach(d=>{const mine=d.dataset.os===b.dataset.pick;d.hidden=!mine;d.open=mine})});
+document.querySelectorAll('pre').forEach(pre=>{const code=pre.innerText,b=document.createElement('button');
+ b.className='copy';b.textContent='Copy';b.onclick=()=>navigator.clipboard.writeText(code.trim()).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)});pre.appendChild(b)});
+document.querySelectorAll('a[href^="http"]').forEach(a=>a.target='_blank');
+</script></body></html>

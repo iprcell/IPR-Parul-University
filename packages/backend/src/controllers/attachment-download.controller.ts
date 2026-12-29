@@ -6,7 +6,17 @@ import { AppError } from '../middleware/error-handler.middleware.js';
 import { mapGatewayError } from '../utils/gateway-errors.util.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DOWNLOADABLE_MIME_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'application/zip', 'video/mp4', 'video/webm', 'video/quicktime']);
+const DOWNLOADABLE_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'image/png',
+  'image/jpeg',
+  'application/zip',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime'
+]);
 
 /** RFC 6266 / 5987 Content-Disposition that is always an attachment (never rendered inline by the browser). */
 export function buildContentDisposition(fileName: string): string {

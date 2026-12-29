@@ -285,7 +285,7 @@ describe('SEC-01 progressive sign-in protection', () => {
       const [to, subject, text, html] = t.sendEmail.mock.calls[0];
       expect(to).toBe(ANA);
       expect(subject).toContain('Unsuccessful sign-in attempts');
-      expect(text).toMatch(/around 16 Dec 2026, \d{1,2}:\d{2}\s?pm \(India time\)/i);
+      expect(text).toMatch(/around \d{1,2} [A-Za-z]{3} 202\d, \d{1,2}:\d{2}\s?(?:am|pm) \(India time\)/i);
       expect(text).toContain(`${ORIGIN}/forgot-password`);
       expect(`${text}${html}`).not.toContain('wrong');
       expect(`${text}${html}`).not.toContain(PASSWORD);

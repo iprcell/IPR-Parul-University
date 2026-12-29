@@ -20,7 +20,12 @@ import {
   AlertCircle,
   RefreshCw,
   X,
-  Plus
+  Plus,
+  ShieldCheck,
+  PenTool,
+  Globe,
+  MessageSquare,
+  Calendar
 } from 'lucide-react';
 
 type InventorRole = 'Student' | 'Faculty';
@@ -67,6 +72,9 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
   const [csrfToken, setCsrfToken] = useState<string>('');
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
   const [disclosures, setDisclosures] = useState<DisclosureListItemDto[]>([]);
+  const [stageCounts, setStageCounts] = useState<Record<string, number>>({});
+  const [stageByDisclosure, setStageByDisclosure] = useState<Record<string, { stage: string; legal?: string | null; updatedAt?: string | null }>>({});
+  const [totalTracking, setTotalTracking] = useState(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string>('');
 
@@ -108,7 +116,10 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
       setCsrfToken(data.csrfToken || '');
       setIsBackendConnected(true);
 
-      const discRes = await fetch('/api/bff/disclosures', { credentials: 'include' });
+      const [discRes, trackRes] = await Promise.all([
+        fetch('/api/bff/disclosures', { credentials: 'include' }),
+        fetch('/api/bff/tracking/mine', { credentials: 'include' }).catch(() => null)
+      ]);
       if (!discRes.ok) {
         const errBody = await discRes.json().catch(() => ({}));
         setLoadError(errBody.detail || errBody.message || 'Failed to load disclosures from server.');
@@ -117,6 +128,28 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
 
       const discData = await discRes.json();
       setDisclosures(Array.isArray(discData.disclosures) ? discData.disclosures : []);
+
+      if (trackRes && trackRes.ok) {
+        const trackData = await trackRes.json().catch(() => ({}));
+        const items: Array<{ disclosureId?: string; currentStage?: string; assignedLegalOfficerName?: string | null; stageLastChangedAt?: string | null }> = Array.isArray(trackData.items) ? trackData.items : [];
+        const counts: Record<string, number> = {};
+        const byDisc: Record<string, { stage: string; legal?: string | null; updatedAt?: string | null }> = {};
+        for (const item of items) {
+          if (item.currentStage) {
+            counts[item.currentStage] = (counts[item.currentStage] ?? 0) + 1;
+            if (item.disclosureId) {
+              byDisc[item.disclosureId] = {
+                stage: item.currentStage,
+                legal: item.assignedLegalOfficerName ?? null,
+                updatedAt: item.stageLastChangedAt ?? null
+              };
+            }
+          }
+        }
+        setStageCounts(counts);
+        setStageByDisclosure(byDisc);
+        setTotalTracking(items.length);
+      }
     } catch (err: unknown) {
       if (process.env.NODE_ENV === 'test') {
         router.push('/login');
@@ -204,29 +237,37 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
         </div>
       }
     >
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
-          title="Total Disclosures"
-          value={loading ? '—' : disclosures.length}
-          subtitle="All filed innovations"
-          icon={FileText}
-          colorScheme={role === 'Student' ? 'blue' : 'emerald'}
-        />
-        <StatCard
-          title="Active Drafts"
-          value={loading ? '—' : draftsCount}
-          subtitle="Pending completion"
-          icon={Clock}
-          colorScheme="amber"
-        />
-        <StatCard
-          title="Submitted"
-          value={loading ? '—' : submittedCount}
-          subtitle="Under institutional review"
-          icon={CheckCircle2}
-          colorScheme="indigo"
-        />
-      </div>
+      {/* My Patent Stage Breakdown Cards */}
+      <section aria-label="My patent stage breakdown">
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+          {[
+            { label: 'TOTAL', value: totalTracking, sub: 'My Filings', icon: FileText, wrap: 'bg-gray-50 border-gray-200 text-gray-800', subCls: 'text-gray-600' },
+            { label: 'CELL REVIEW', value: stageCounts.CELL_REVIEW ?? 0, sub: 'Under evaluation', icon: ShieldCheck, wrap: 'bg-blue-50/70 border-blue-200 text-blue-900', subCls: 'text-blue-700' },
+            { label: 'DRAFTING', value: stageCounts.DRAFTING ?? 0, sub: 'In preparation', icon: PenTool, wrap: 'bg-amber-50/70 border-amber-200 text-amber-900', subCls: 'text-amber-700' },
+            { label: 'FILING', value: stageCounts.FILING ?? 0, sub: 'Under process', icon: FileText, wrap: 'bg-emerald-50/70 border-emerald-200 text-emerald-900', subCls: 'text-emerald-700' },
+            { label: 'PUBLISHED', value: stageCounts.PUBLISHING ?? 0, sub: 'Made public', icon: Globe, wrap: 'bg-purple-50/70 border-purple-200 text-purple-900', subCls: 'text-purple-700' },
+            { label: 'FER', value: stageCounts.FER ?? 0, sub: 'Review stage', icon: MessageSquare, wrap: 'bg-rose-50/70 border-rose-200 text-rose-900', subCls: 'text-rose-700' },
+            { label: 'HEARING', value: stageCounts.HEARING ?? 0, sub: 'In discussion', icon: Calendar, wrap: 'bg-orange-50/70 border-orange-200 text-orange-900', subCls: 'text-orange-700' },
+            { label: 'GRANTED', value: stageCounts.GRANTED ?? 0, sub: 'Successfully issued', icon: CheckCircle2, wrap: 'bg-pink-50/70 border-pink-200 text-pink-900', subCls: 'text-pink-700' }
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.label}
+                href={`/${slug}/tracking`}
+                className={`rounded-2xl border p-3.5 shadow-sm transition-transform hover:scale-[1.02] flex flex-col justify-between gap-2 ${card.wrap}`}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="text-[11px] font-bold tracking-wider uppercase truncate">{card.label}</span>
+                </div>
+                <p className="text-2xl font-extrabold leading-none">{loading ? '—' : card.value}</p>
+                <p className={`text-[11px] font-semibold ${card.subCls}`}>{card.sub}</p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
@@ -270,7 +311,10 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
                 {cfg.emptyPrompt}
               </div>
             ) : (
-              disclosures.map((disc) => (
+              [...disclosures]
+                .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
+                .slice(0, 5)
+                .map((disc) => (
                 <div key={disc.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -280,10 +324,12 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
                       <StatusBadge status={disc.status} size="sm" />
                     </div>
                     <h3 className="text-sm font-bold text-gray-900 hover:text-brand transition">
-                      <Link href={disclosureHref(role, disc)}>{disc.title}</Link>
+                      <Link href={disclosureHref(role, disc)} className="uppercase">{disc.title}</Link>
                     </h3>
                     <p className="text-gray-500">
-                      Review: {disc.reviewStatus} • Legal: {disc.legalClearanceStatus} • Updated {new Date(disc.updatedAt).toLocaleDateString()}
+                      Stage: {stageByDisclosure[disc.id]?.stage ? stageByDisclosure[disc.id].stage.replace(/_/g, ' ') : disc.reviewStatus}
+                      {' • '}Legal: {stageByDisclosure[disc.id]?.legal || 'Pending'}
+                      {' • '}Updated {new Date(stageByDisclosure[disc.id]?.updatedAt || disc.updatedAt).toLocaleDateString()}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

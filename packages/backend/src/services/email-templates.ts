@@ -105,6 +105,28 @@ export function renderEmailTemplate(template: string, data: Record<string, unkno
       };
     }
 
+    case 'HEARING_REMINDER': {
+      const when = str(data.when);
+      const daysLeft = str(data.daysLeft);
+      const appNo = str(data.applicationNumber);
+      const ref = appNo || trackingNumber;
+      const dayLabel = daysLeft === '1' ? 'tomorrow (1 day left)' : `in ${daysLeft || '7'} days`;
+      return {
+        subject: oneLine(`Hearing Reminder (${dayLabel})${ref ? ` - ${ref}` : ''}`),
+        text: [
+          'Dear Team,',
+          '',
+          `This is a reminder that a patent hearing is scheduled ${dayLabel}${when ? ` on ${when}` : ''}.`,
+          '',
+          `Patent: ${title}`,
+          ref ? `Application / Tracking No.: ${ref}` : '',
+          '',
+          `View case: ${where}`,
+          SIGNATURE
+        ].filter((line, i, all) => !(line === '' && all[i - 1] === '')).join('\n')
+      };
+    }
+
     case 'STAGE_REMINDER': {
       const stage = str(data.stage);
       const days = typeof data.days === 'number' ? data.days : Number(data.days);

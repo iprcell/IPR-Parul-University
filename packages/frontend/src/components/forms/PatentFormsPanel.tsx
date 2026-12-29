@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, FileText } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, FileEdit, FileText, Users } from 'lucide-react';
 import { DetailCard } from '../disclosures/SubmissionDetails';
 import { postJson } from '../workflow/api';
+import { CasePartiesModal } from './CasePartiesModal';
+import { Form2EditorModal } from './Form2EditorModal';
+import { Form26Modal } from './Form26Modal';
 import { PublicationDetails } from './PublicationDetails';
 
 interface FormReadiness { form: number; title: string; missing: string[]; manual: string[] }
@@ -12,7 +15,7 @@ interface CaseInfo { trackingNumber: string | null; title: string | null; applic
 type State =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
-  | { kind: 'ready'; info: CaseInfo; forms: FormReadiness[] };
+  | { kind: 'ready'; info: CaseInfo; forms: FormReadiness[]; canEditForm2: boolean; modeOfFiling: string | null };
 
 interface Props {
   patentId: string;
@@ -31,13 +34,22 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<number | null>(null);
+  const [form2Open, setForm2Open] = useState(false);
+  const [form26Open, setForm26Open] = useState(false);
+  const [partiesOpen, setPartiesOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/bff/patents/${encodeURIComponent(patentId)}/forms`, { credentials: 'include', cache: 'no-store' });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(body.forms)) throw new Error(body.detail || body.message || 'Unable to load the patent forms.');
-      setState({ kind: 'ready', info: body.case as CaseInfo, forms: body.forms as FormReadiness[] });
+      setState({
+        kind: 'ready',
+        info: body.case as CaseInfo,
+        forms: body.forms as FormReadiness[],
+        canEditForm2: Boolean(body.canEditForm2),
+        modeOfFiling: typeof body.modeOfFiling === 'string' ? body.modeOfFiling : null
+      });
     } catch (err) {
       setState({ kind: 'error', message: err instanceof Error ? err.message : 'Unable to load the patent forms.' });
     }
@@ -104,6 +116,33 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
 
           <PublicationDetails patentId={patentId} csrfToken={csrfToken} />
 
+          <div className="rounded-xl border border-canvas-line p-3 flex flex-wrap items-center justify-between gap-2" data-testid="case-parties-banner">
+            <div>
+              <p className="font-semibold text-gray-800">
+                {state.modeOfFiling === 'SSIP' || state.modeOfFiling === 'Personal'
+                  ? `Applicants & Inventors (${state.modeOfFiling})`
+                  : `Inventors & Form 1 Signatures${state.modeOfFiling ? ` (${state.modeOfFiling})` : ''}`}
+              </p>
+              <p className="text-xs text-gray-600">
+                {state.modeOfFiling === 'SSIP' || state.modeOfFiling === 'Personal'
+                  ? 'Add or edit applicants, inventors, and Form 1 signatures once here; all forms update automatically.'
+                  : 'Add or edit inventors and upload their Form 1 signatures (Parul University stays the applicant).'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPartiesOpen(true)}
+              data-testid="edit-case-parties"
+              title="Add or update inventors, applicants, and Form 1 signatures for this case"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
+            >
+              <Users className="w-3.5 h-3.5" />
+              {state.modeOfFiling === 'SSIP' || state.modeOfFiling === 'Personal'
+                ? 'Edit Applicants & Inventors'
+                : 'Edit Inventors & Signatures'}
+            </button>
+          </div>
+
           <ul className="space-y-2">
             {state.forms.map((f) => {
               const ready = f.missing.length === 0;
@@ -116,7 +155,31 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                         ? <p className="flex items-center gap-1 text-emerald-700" data-testid={`form-status-${f.form}`}><CheckCircle2 className="w-3.5 h-3.5" /> All details present</p>
                         : <button type="button" onClick={() => setOpen(open === f.form ? null : f.form)} data-testid={`form-status-${f.form}`} className="py-1 text-amber-700 font-semibold text-left">{f.missing.length} missing, left blank on the form {open === f.form ? '▲' : '▼'}</button>}
                     </div>
-                    <a href={`/api/bff/patents/${encodeURIComponent(patentId)}/forms/${f.form}/download`} data-testid={`form-download-${f.form}`} className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Download className="w-3.5 h-3.5" /> Word</a>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {f.form === 2 && state.canEditForm2 && (
+                        <button
+                          type="button"
+                          onClick={() => setForm2Open(true)}
+                          data-testid="form2-edit-button"
+                          title="Open Form 2 Complete Specification editor (Technical Field, Background, Summary, Claims, Abstract, Drawings)"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
+                        >
+                          <FileEdit className="w-3.5 h-3.5" /> {ready ? 'Edit Form 2' : 'Create Form 2'}
+                        </button>
+                      )}
+                      {f.form === 26 && (
+                        <button
+                          type="button"
+                          onClick={() => setForm26Open(true)}
+                          data-testid="form26-edit-button"
+                          title="Upload Stamp Paper and Parul University signatory signature for Form 26"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
+                        >
+                          <FileEdit className="w-3.5 h-3.5" /> {ready ? 'Edit Form 26' : 'Create Form 26'}
+                        </button>
+                      )}
+                      <a href={`/api/bff/patents/${encodeURIComponent(patentId)}/forms/${f.form}/download`} data-testid={`form-download-${f.form}`} title={`Download Form ${f.form} as a pre-filled ${f.form === 26 ? 'PDF' : 'Word (.docx)'} document`} className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Download className="w-3.5 h-3.5" /> {f.form === 26 ? 'PDF' : 'Word'}</a>
+                    </div>
                   </div>
                   {open === f.form && !ready && (
                     <ul className="mt-2 list-disc pl-5 text-gray-700 space-y-0.5" data-testid={`form-missing-${f.form}`}>{f.missing.map((m) => <li key={m}>{m}</li>)}</ul>
@@ -132,6 +195,31 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
             })}
           </ul>
           <p className="text-gray-500">Forms are dated the day you download them. Anything shown as missing stays blank so it can be filled in before filing.</p>
+          {form2Open && (
+            <Form2EditorModal
+              patentId={patentId}
+              csrfToken={csrfToken}
+              onClose={() => setForm2Open(false)}
+              onSaved={() => { void load(); }}
+            />
+          )}
+          {form26Open && (
+            <Form26Modal
+              patentId={patentId}
+              csrfToken={csrfToken}
+              modeOfFiling={state.modeOfFiling}
+              onClose={() => setForm26Open(false)}
+              onSaved={() => { void load(); }}
+            />
+          )}
+          {partiesOpen && (
+            <CasePartiesModal
+              patentId={patentId}
+              csrfToken={csrfToken}
+              onClose={() => setPartiesOpen(false)}
+              onSaved={() => { void load(); }}
+            />
+          )}
         </div>
       )}
     </DetailCard>

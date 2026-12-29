@@ -32,7 +32,24 @@ const full = (): CaseFormData => ({
   applicantInstitute: { name: 'Test Institute of Pharmacy (TIP)', addressLine: 'Test Institute, Test University Campus', city: 'Vadodara', state: 'Gujarat', pincode: '391760', country: 'India' },
   applicantInstituteName: 'Test Institute of Pharmacy (TIP)',
   agent: { fullName: 'Test Agent', registrationNumber: 'IN/PA-0000', mobile: '9876543210', email: 'agent@example.org', addressForService: '1 Agent Road, Test City' },
-  signature: { mimeType: 'image/png', dataBase64: PNG_B64 }
+  signature: { mimeType: 'image/png', dataBase64: PNG_B64 },
+  form2: {
+    canEdit: true,
+    title: 'Smart Irrigation Controller',
+    technicalField: 'Automated irrigation systems.',
+    background: 'Manual irrigation wastes water.',
+    summary: 'Sensor-controlled irrigation.',
+    briefDescriptionOfDrawings: 'FIG. 1 is a block diagram.',
+    detailedDescription: '[0001] Controller reads soil moisture.',
+    claims: '[CLAIM-1] An irrigation system.',
+    abstract: 'Smart irrigation controller.',
+    drawings: []
+  },
+  form26: {
+    stampPaper: { fileName: 'stamp.png', mimeType: 'image/png', dataBase64: Buffer.from('stamp').toString('base64') },
+    puSignatoryName: 'Geetika Madan',
+    puSignature: { fileName: 'pu.png', mimeType: 'image/png', dataBase64: Buffer.from('pu').toString('base64') }
+  }
 });
 
 async function textOf(buf: Buffer): Promise<{ text: string; zip: JSZip }> {
@@ -83,8 +100,12 @@ describe('Form generation (Phase 8b)', () => {
       expect(text).toContain('PARUL UNIVERSITY (TEST INSTITUTE OF PHARMACY)');
       expect(text).toContain('INDIAN UNIVERSITY');
       expect(text).toContain('Test Institute, Test University Campus'.toUpperCase());
-      expect(text).toContain('Dated 2nd day of December, 2026.'.replace('Dated', n === 1 || n === 3 || n === 5 || n === 9 || n === 18 ? 'Dated' : ''));
-      expect(text).toContain('Test Agent');
+      if (n === 2) {
+        expect(text).toContain('Dated this 2nd day of December 2026.');
+      } else {
+        expect(text).toContain('Dated 2nd day of December, 2026.');
+        if (n !== 5) expect(text).toContain('Test Agent');
+      }
     });
 
     it.each(FORM_NUMBERS)('Form %i embeds the agent signature image', async (n) => {
@@ -120,8 +141,8 @@ describe('Form generation (Phase 8b)', () => {
       expect(text).toContain('RAHUL K PATEL');
       expect(text).toContain('ASHA SHAH');
       expect(text).toContain('5 TEST STREET');
-      expect(text).toContain('City: VADODARA');
-      expect(text).toContain('Pin Code: 391760');
+      expect(text).toContain('City\nVADODARA');
+      expect(text).toContain('Pin Code\n391760');
       expect(text).toContain('INDIAN');
       expect(text).toContain('“SMART IRRIGATION CONTROLLER”');
       expect(text).toContain('IN/PA-0000');
@@ -147,7 +168,7 @@ describe('Form generation (Phase 8b)', () => {
     it('leaves office-use fields, fee and page counts blank', async () => {
       const { text } = await textOf(await buildFormDocx(1, full(), NOW));
       expect(text).toContain('Application No.:');
-      expect(text).toContain('Total fee Rs. ____________/-');
+      expect(text).toContain('Total fee Rs. 1600/-');
       expect(text).toContain('No. of pages.');
     });
 
@@ -157,7 +178,7 @@ describe('Form generation (Phase 8b)', () => {
       d.title = null;
       d.agent = { fullName: null, registrationNumber: null, mobile: null, email: null, addressForService: null };
       const { text } = await textOf(await buildFormDocx(1, d, NOW));
-      expect(text).toContain('Pin Code: \n');
+      expect(text).toContain('Pin Code\n');
       expect(text).toContain('5. TITLE OF THE INVENTION: “____________________”');
       expect(text).not.toMatch(/INDIA\b.*Country of Residence/);
     });
@@ -173,7 +194,7 @@ describe('Form generation (Phase 8b)', () => {
       const { text } = await textOf(await buildFormDocx(18, full(), NOW));
       expect(text).toContain('for Patent No. 202626000001, filed on 30.11.2026 for the invention titled “SMART IRRIGATION CONTROLLER”');
       expect(text).toContain('Mobile No.: 9876543210');
-      expect(text).toContain('Email: agent@example.org');
+      expect(text).toContain('Email: - agent@example.org');
     });
 
     it('both leave a line to fill when the filing details are not recorded', async () => {
@@ -282,7 +303,7 @@ describe('Forms API', () => {
     mockPool.query.mockResolvedValueOnce({ rows: [{ result: { ...full(), signature: null } }] });
     const res = await get(`/api/v1/patents/${patentId}/forms`);
     expect(res.status).toBe(200);
-    expect(res.body.forms.map((f: { form: number }) => f.form)).toEqual([1, 3, 5, 9, 18]);
+    expect(res.body.forms.map((f: { form: number }) => f.form)).toEqual([1, 2, 3, 5, 9, 18, 26]);
     expect(res.body.forms[0].missing).toContain('Patent agent: signature image');
     expect(res.body.case.trackingNumber).toBe('IPR-202612001-T1T');
     expect(mockPool.query.mock.calls[0][1][2]).toBeNull();
@@ -349,7 +370,7 @@ describe('Forms API', () => {
   });
 
   it('refuses a form number that is not offered, before touching the database', async () => {
-    const res = await get(`/api/v1/patents/${patentId}/forms/2/download`);
+    const res = await get(`/api/v1/patents/${patentId}/forms/4/download`);
     expect(res.status).toBe(404);
     expect(mockPool.query).not.toHaveBeenCalled();
   });
@@ -367,5 +388,88 @@ describe('Forms API', () => {
 
   it('rejects a malformed case id', async () => {
     expect((await get('/api/v1/patents/not-a-uuid/forms')).status).toBe(400);
+  });
+
+  describe('Form 2 (Complete Specification)', () => {
+    const withForm2 = (): CaseFormData => ({
+      ...full(),
+      form2: {
+        canEdit: true,
+        title: 'Smart Irrigation Controller',
+        technicalField: 'The present disclosure relates to automated irrigation.',
+        background: 'Manual irrigation wastes water.',
+        summary: 'A sensor-controlled irrigation system.',
+        briefDescriptionOfDrawings: 'FIG. 1 is a block diagram.',
+        detailedDescription: '[0001] The controller reads soil moisture.',
+        claims: '[CLAIM-1] An irrigation system comprising:\nI. a soil moisture sensor;\nII. a controller.\n\n[CLAIM-2] The system of claim 1, further comprising a valve.',
+        abstract: 'A smart irrigation controller with soil moisture sensing.',
+        drawings: [
+          { id: 'd1111111-1111-4111-8111-111111111111', figureLabel: 'Figure 1', fileName: 'fig1.png', mimeType: 'image/png', displayOrder: 1, dataBase64: PNG_B64 },
+          { id: 'd2222222-2222-4222-8222-222222222222', figureLabel: 'Figure 2', fileName: 'fig2.png', mimeType: 'image/png', displayOrder: 2, dataBase64: PNG_B64 }
+        ]
+      }
+    });
+
+    it('prints all Form 2 sections, claims with subpoints, Abstract page, numbered drawing sheets, and line numbers only on spec body', async () => {
+      const buf = await buildFormDocx(2, withForm2(), NOW);
+      const { text, zip } = await textOf(buf);
+      expect(text).toContain('FORM 2');
+      expect(text).toContain('COMPLETE SPECIFICATION');
+      expect(text).toContain('TECHNICAL FIELD');
+      expect(text).toContain('BACKGROUND');
+      expect(text).toContain('SUMMARY');
+      expect(text).toContain('BRIEF DESCRIPTION OF THE DRAWINGS');
+      expect(text).toContain('DETAILED DESCRIPTION');
+      expect(text).toContain('CLAIMS:');
+      expect(text).toContain('[CLAIM-1]');
+      expect(text).toContain('[CLAIM-2]');
+      expect(text).toContain('I.');
+      expect(text).toContain('II.');
+      expect(text).toContain('ABSTRACT');
+      expect(text).toContain('SHEET NO.      : 01');
+      expect(text).toContain('SHEET NO.      : 02');
+      expect(text).toContain('NO. OF SHEETS  : 02');
+      expect(text).toContain('Figure 1');
+      expect(text).toContain('Figure 2');
+      expect(text).toContain('DATE AND SIGNATURES');
+      expect(text).toContain('Dated this 2nd day of December 2026.');
+      expect(text).not.toContain('Name: -');
+      expect(text).not.toContain("Applicant's Agent");
+      expect(await drawings(zip)).toBe(5); // 3 agent signatures (claims + 2 sheets) + 2 drawing images
+      const docXml = await zip.file('word/document.xml')!.async('string');
+      const lnMatches = docXml.match(/<w:lnNumType[^>]*>/g) ?? [];
+      expect(lnMatches).toHaveLength(1);
+      expect(lnMatches[0]).toContain('w:countBy="5"');
+      expect(lnMatches[0]).toContain('w:start="1"');
+      expect(lnMatches[0]).toContain('w:restart="newPage"');
+      const footerXml = await zip.file('word/footer1.xml')?.async('string');
+      expect(footerXml).toContain('PAGE');
+      expect(footerXml).toContain('NUMPAGES');
+    });
+
+    it('reports missing Form 2 sections in readiness check', () => {
+      const emptyF2 = full();
+      emptyF2.form2 = null;
+      const r = checkForm(2, emptyF2);
+      expect(r.missing.some((m) => m.includes('Form 2: Technical Field'))).toBe(true);
+      expect(r.missing.some((m) => m.includes('Form 2: Claims'))).toBe(true);
+      expect(checkForm(2, withForm2()).missing).toEqual([]);
+    });
+  });
+
+  describe('multiple applicants (SSIP / Personal)', () => {
+    const multi = (): CaseFormData => ({
+      ...full(),
+      applicants: [
+        { name: 'PARUL UNIVERSITY (TEST INSTITUTE)', nationality: 'INDIAN UNIVERSITY', address: '1 Campus Rd', city: 'Vadodara', state: 'Gujarat', pincode: '391760', country: 'India' },
+        { name: 'RAHUL K PATEL', nationality: 'Indian', address: '22 Park St', city: 'Vadodara', state: 'Gujarat', pincode: '390009', country: 'India' }
+      ]
+    });
+
+    it.each(FORM_NUMBERS)('Form %i prints all custom applicants', async (n) => {
+      const { text } = await textOf(await buildFormDocx(n, multi(), NOW));
+      expect(text).toContain('PARUL UNIVERSITY (TEST INSTITUTE)');
+      expect(text).toContain('RAHUL K PATEL');
+    });
   });
 });

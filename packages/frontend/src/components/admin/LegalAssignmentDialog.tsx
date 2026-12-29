@@ -128,7 +128,7 @@ export function LegalAssignmentDialog({ mode, disclosure, legalOfficers, csrfTok
 
         <form onSubmit={submit} className="space-y-4">
           <div className="p-3 bg-gray-50 rounded-xl border border-canvas-line space-y-1">
-            <p className="font-semibold text-gray-900">{disclosure.title}</p>
+            <p className="font-semibold text-gray-900 uppercase">{disclosure.title}</p>
             <p className="text-gray-600">Currently handled by: <strong data-testid="assign-current-owner">{currentLabel}</strong></p>
           </div>
 

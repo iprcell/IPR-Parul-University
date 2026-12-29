@@ -116,7 +116,7 @@ export function PatentReportPanel() {
               <li key={r.id} className="flex items-start gap-2 px-3 py-2">
                 <input type="checkbox" className="mt-0.5" checked={selected.includes(r.id)} onChange={(e) => setSelected((list) => (e.target.checked ? [...list, r.id] : list.filter((x) => x !== r.id)))} data-testid={`report-case-${r.id}`} aria-label={`Select ${r.title}`} />
                 <span className="min-w-0">
-                  <span className="block font-semibold text-gray-900 break-words">{r.title}</span>
+                  <span className="block font-semibold text-gray-900 break-words uppercase">{r.title}</span>
                   <span className="block text-gray-500">{r.trackingNumber} · {statusOf(r)} · {officialDate(r)?.slice(0, 10) ?? <span className="text-amber-700">official date not entered</span>}</span>
                 </span>
               </li>

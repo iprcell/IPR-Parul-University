@@ -5,15 +5,17 @@
  * and the readiness check lists it so Legal knows what to fill in before filing.
  */
 
-export const FORM_NUMBERS = [1, 3, 5, 9, 18] as const;
+export const FORM_NUMBERS = [1, 2, 3, 5, 9, 18, 26] as const;
 export type FormNumber = (typeof FORM_NUMBERS)[number];
 
 export const FORM_TITLES: Record<FormNumber, string> = {
   1: 'Application for grant of patent',
+  2: 'Complete specification',
   3: 'Statement and undertaking under section 8',
   5: 'Declaration as to inventorship',
   9: 'Request for publication',
-  18: 'Request for examination of application for patent'
+  18: 'Request for examination of application for patent',
+  26: 'Form of authorisation of a patent agent'
 };
 
 /** Printed on every form for a university applicant (owner decision). */
@@ -40,6 +42,47 @@ export interface FormInventorInput {
   signatureImage?: { mimeType: string; dataBase64: string } | null;
 }
 
+export interface Form2DrawingInput {
+  id: string;
+  figureLabel: string;
+  fileName: string;
+  mimeType: string;
+  displayOrder: number;
+  dataBase64: string;
+}
+
+export interface Form2Data {
+  canEdit?: boolean;
+  title: string | null;
+  technicalField: string | null;
+  background: string | null;
+  summary: string | null;
+  briefDescriptionOfDrawings: string | null;
+  detailedDescription: string | null;
+  claims: string | null;
+  abstract: string | null;
+  updatedAt?: string | null;
+  drawings: Form2DrawingInput[];
+}
+
+export interface FormApplicantInput {
+  name: string | null;
+  nationality: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  pincode: string | null;
+  country: string | null;
+}
+
+export interface Form26Data {
+  stampPaper?: { fileName: string; mimeType: string; dataBase64: string } | null;
+  puSignatoryName?: string | null;
+  puSignature?: { fileName: string; mimeType: string; dataBase64: string } | null;
+  applicantSignatures?: Record<string, { fileName: string; mimeType: string; dataBase64: string }>;
+  updatedAt?: string | null;
+}
+
 export interface CaseFormData {
   patentApplicationId: string;
   trackingNumber: string | null;
@@ -49,10 +92,13 @@ export interface CaseFormData {
   applicationNumber: string | null;
   filingDate: string | null;
   inventors: FormInventorInput[];
+  applicants?: FormApplicantInput[] | null;
   applicantInstitute: { name: string; addressLine: string | null; city: string | null; state: string | null; pincode: string | null; country: string | null } | null;
   applicantInstituteName: string | null;
   agent: { fullName: string | null; registrationNumber: string | null; mobile: string | null; email: string | null; addressForService: string | null };
   signature: { mimeType: string; dataBase64: string } | null;
+  form2?: Form2Data | null;
+  form26?: Form26Data | null;
 }
 
 export interface Party {
@@ -98,6 +144,22 @@ export function applicantParty(data: CaseFormData): Party {
   };
 }
 
+export function applicantParties(data: CaseFormData): Party[] {
+  if (!data.applicants || data.applicants.length === 0) {
+    return [applicantParty(data)];
+  }
+  return data.applicants.map((a) => ({
+    name: up(a.name),
+    nationality: up(a.nationality),
+    country: up(a.country),
+    street: up(a.address),
+    address: [up(a.address), up(a.city), up(a.state), t(a.pincode), up(a.country)].filter(Boolean).join(', '),
+    city: up(a.city),
+    state: up(a.state),
+    pincode: t(a.pincode)
+  }));
+}
+
 export function inventorName(inv: FormInventorInput): string {
   const parts = [inv.firstName, inv.middleName, inv.lastName].map(t).filter(Boolean);
   return (parts.length ? parts.join(' ') : t(inv.externalName)).toUpperCase();
@@ -135,6 +197,22 @@ const ORDINAL_FIELDS: Array<[keyof Party, string]> = [
 ];
 
 function applicantMissing(data: CaseFormData): string[] {
+  if (data.applicants && data.applicants.length > 0) {
+    const out: string[] = [];
+    data.applicants.forEach((a, n) => {
+      const label = data.applicants!.length > 1 ? `Applicant ${n + 1}` : 'Applicant';
+      const prefix = `${label}${t(a.name) ? ` (${t(a.name).toUpperCase()})` : ''}`;
+      if (!t(a.name)) out.push(`${prefix}: name`);
+      if (!t(a.nationality)) out.push(`${prefix}: nationality`);
+      if (!t(a.country)) out.push(`${prefix}: country of residence`);
+      if (!t(a.address)) out.push(`${prefix}: address`);
+      if (!t(a.city)) out.push(`${prefix}: city`);
+      if (!t(a.state)) out.push(`${prefix}: state`);
+      if (!t(a.pincode)) out.push(`${prefix}: pincode`);
+    });
+    return out;
+  }
+
   const out: string[] = [];
   if (!t(data.applicantInstituteName)) {
     out.push('Applicant: the primary inventor has not chosen an institute');
@@ -193,6 +271,22 @@ function filingMissing(data: CaseFormData): string[] {
   return out;
 }
 
+function form2Missing(data: CaseFormData): string[] {
+  const f2 = data.form2;
+  const out: string[] = [];
+  if (!t(f2?.title ?? data.title)) out.push('Form 2: Title of the invention');
+  if (!t(f2?.technicalField)) out.push('Form 2: Technical Field');
+  if (!t(f2?.background)) out.push('Form 2: Background');
+  if (!t(f2?.summary)) out.push('Form 2: Summary');
+  if ((f2?.drawings?.length ?? 0) > 0 && !t(f2?.briefDescriptionOfDrawings)) {
+    out.push('Form 2: Brief Description of the Drawings');
+  }
+  if (!t(f2?.detailedDescription)) out.push('Form 2: Detailed Description');
+  if (!t(f2?.claims)) out.push('Form 2: Claims');
+  if (!t(f2?.abstract)) out.push('Form 2: Abstract');
+  return out;
+}
+
 export function checkForm(form: FormNumber, data: CaseFormData): FormReadiness {
   const title = FORM_TITLES[form];
   const base = (missing: string[], manual: string[]): FormReadiness => ({ form, title, missing, manual });
@@ -207,6 +301,11 @@ export function checkForm(form: FormNumber, data: CaseFormData): FormReadiness {
           ...agentMissing(data, { number: true, mobile: true, email: true, address: true })
         ],
         ['Section 12(iii): tick the declarations that apply', 'Section 13: page counts, drawings and fee', ...unsignedInventors(data)]
+      );
+    case 2:
+      return base(
+        [...applicantMissing(data), ...form2Missing(data), ...agentMissing(data, { number: true })],
+        []
       );
     case 3:
       return base(
@@ -225,6 +324,18 @@ export function checkForm(form: FormNumber, data: CaseFormData): FormReadiness {
         [...applicantMissing(data), ...filingMissing(data), ...titleMissing, ...agentMissing(data, { address: true, mobile: true, email: true })],
         ['Strike out the alternative statements that do not apply (express request, request by another person)']
       );
+    case 26: {
+      const f26 = data.form26;
+      const f26Missing: string[] = [];
+      if (!f26?.stampPaper?.dataBase64) f26Missing.push('Stamp paper image (Form 26)');
+      const applicants = applicantParties(data);
+      const isPu = applicants.some((a) => a.name.toLowerCase().includes('parul university'));
+      if (isPu && !f26?.puSignature?.dataBase64) f26Missing.push('Parul University signatory signature (Geetika Madan)');
+      return base(
+        [...applicantMissing(data), ...agentMissing(data, { number: true, address: true }), ...f26Missing],
+        []
+      );
+    }
   }
 }
 

@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, FileText, Paperclip, Plus, Save, ShieldAlert, Trash2, Upload, X } from 'lucide-react';
 import { PortalShell } from '../layout/PortalShell';
+import { InfoTip } from '../ui/InfoTip';
 import {
   DOCUMENT_ACCEPT,
   MOU_CATEGORY,
@@ -42,15 +43,24 @@ import {
 const inputClass = 'w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-primary-100 read-only:bg-gray-100 read-only:text-gray-600';
 const labelClass = 'mb-1.5 block text-xs font-semibold text-gray-700';
 const DOCUMENT_CATEGORIES = ['Specification / Write-up', 'Graph', 'Pie Chart', 'Technical Drawing'];
+const COUNTRY_OPTIONS = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'United Arab Emirates', 'Singapore', 'Germany', 'Japan', 'Other'];
+const INDIAN_STATES_AND_UTS = [
+  'Gujarat', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Haryana',
+  'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
+  'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana',
+  'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+  'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'
+];
 
-function Field({ label, required, children, error }: { label: string; required?: boolean; children: React.ReactNode; error?: string }) {
-  return <div><label className={labelClass}>{label}{required && <span className="text-rose-600"> *</span>}</label>{children}{error && <p className="mt-1 text-xs text-rose-600">{error}</p>}</div>;
+function Field({ label, required, hint, children, error }: { label: string; required?: boolean; hint?: string; children: React.ReactNode; error?: string }) {
+  return <div><label className={`${labelClass} flex items-center gap-1.5`}><span>{label}{required && <span className="text-rose-600"> *</span>}</span>{hint && <InfoTip text={hint} label={`Help for ${label}`} />}</label>{children}{error && <p className="mt-1 text-xs text-rose-600">{error}</p>}</div>;
 }
 function Choice({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return <button type="button" onClick={onClick} className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${active ? 'border-brand bg-brand text-white' : 'border-gray-300 bg-white text-gray-600 hover:border-primary-300'}`}>{label}</button>;
 }
-function Section({ title, onModify, children }: { title: string; onModify?: () => void; children: React.ReactNode }) {
-  return <section className="rounded-2xl border border-canvas-line bg-white p-5 shadow-sm"><div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3"><h2 className="text-base font-bold text-gray-900">{title}</h2>{onModify && <button type="button" onClick={onModify} className="text-xs font-semibold text-brand hover:text-brand">Modify</button>}</div>{children}</section>;
+function Section({ title, hint, onModify, children }: { title: string; hint?: string; onModify?: () => void; children: React.ReactNode }) {
+  return <section className="rounded-2xl border border-canvas-line bg-white p-5 shadow-sm"><div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-3"><h2 className="text-base font-bold text-gray-900 flex items-center gap-2"><span>{title}</span>{hint && <InfoTip text={hint} label={`Help for ${title}`} />}</h2>{onModify && <button type="button" onClick={onModify} className="text-xs font-semibold text-brand hover:text-brand">Modify</button>}</div>{children}</section>;
 }
 function ScanBadge({ status }: { status: string }) {
   if (status === 'CLEAN') return <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700"><CheckCircle2 className="h-3 w-3" />Scanned clean</span>;
@@ -313,40 +323,100 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
       {status && <div role="status" className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${statusClass}`}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{status.text}</div>}
       {fieldErrorCount > 0 && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertCircle className="h-4 w-4" />Please correct the highlighted fields before continuing.{errors.inventors && ` ${errors.inventors}.`}</div>}
 
-      {step === 1 && <Section title="1. First Inventor Details"><div className="space-y-5">{form.inventors.map((inv, i) => {
+      {step === 1 && <Section title="1. First Inventor Details" hint="Enter details of the primary inventor and any co-inventors. All inventors listed here will appear on patent Form 1 and Form 5."><div className="space-y-5">{form.inventors.map((inv, i) => {
         const queuedSignature = pendingFor((t) => t.kind === 'signature' && t.inventorId === inv.id)[0];
         const sigKey = `inventor-${i}-signature`;
         return <div key={inv.id} className="rounded-2xl border border-canvas-line bg-gray-50/60 p-4">
           <div className="mb-4 flex items-center justify-between"><h3 className="text-sm font-bold text-gray-900">{i === 0 ? 'Primary Inventor (you)' : `Inventor ${i + 1}`}</h3>{i > 0 && <button type="button" onClick={() => removeInventor(i)} className="text-xs font-semibold text-rose-600"><Trash2 className="mr-1 inline h-3.5 w-3.5" />Remove</button>}</div>
           {i > 0 && <div className="mb-4 grid grid-cols-2 gap-2"><Choice label="Internal Inventor" active={inv.type === 'internal'} onClick={() => updateInventor(i, 'type', 'internal')} /><Choice label="External Inventor" active={inv.type === 'external'} onClick={() => updateInventor(i, 'type', 'external')} /></div>}
-          <div className="grid gap-4 md:grid-cols-3">{(['firstName', 'middleName', 'lastName'] as const).map((key) => <Field key={key} label={key === 'firstName' ? 'First Name' : key === 'middleName' ? 'Middle Name' : 'Last Name'} required={key !== 'middleName'} error={errors[`inventor-${i}-${key}`]}><input className={inputClass} value={inv[key]} onChange={(e) => updateInventor(i, key, e.target.value)} /></Field>)}</div>
+          <div className="grid gap-4 md:grid-cols-3">{(['firstName', 'middleName', 'lastName'] as const).map((key) => <Field key={key} label={key === 'firstName' ? 'First Name' : key === 'middleName' ? 'Middle Name' : 'Last Name'} required={key !== 'middleName'} error={errors[`inventor-${i}-${key}`]}><input className={inputClass} placeholder={key === 'firstName' ? 'e.g. Rahul' : key === 'middleName' ? 'e.g. Kumar (optional)' : 'e.g. Sharma'} value={inv[key]} onChange={(e) => updateInventor(i, key, e.target.value)} /></Field>)}</div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {portalRole === 'Student' && inv.type === 'internal' && <Field label="Enrollment Number"><input className={inputClass} value={inv.enrollmentNumber} onChange={(e) => updateInventor(i, 'enrollmentNumber', e.target.value)} /></Field>}
-            {inv.type === 'external' && <Field label="Designation" required error={errors[`inventor-${i}-designation`]}><input className={inputClass} value={inv.designation} onChange={(e) => updateInventor(i, 'designation', e.target.value)} /></Field>}
+            {portalRole === 'Student' && inv.type === 'internal' && <Field label="Enrollment Number"><input className={inputClass} placeholder="e.g. 2303051057021" value={inv.enrollmentNumber} onChange={(e) => updateInventor(i, 'enrollmentNumber', e.target.value)} /></Field>}
+            {inv.type === 'external' && <Field label="Designation" required error={errors[`inventor-${i}-designation`]}><input className={inputClass} placeholder="e.g. Assistant Professor / R&D Engineer" value={inv.designation} onChange={(e) => updateInventor(i, 'designation', e.target.value)} /></Field>}
             <Field label="Institute" required error={errors[`inventor-${i}-institute`]}>{inv.type === 'external'
-              ? <input className={inputClass} value={inv.institute} onChange={(e) => updateInventor(i, 'institute', e.target.value)} />
+              ? <input className={inputClass} placeholder="e.g. IIT Gandhinagar / ABC Pvt. Ltd." value={inv.institute} onChange={(e) => updateInventor(i, 'institute', e.target.value)} />
               : <InstituteSelect className={inputClass} value={inv.institute} onChange={(name) => updateInventor(i, 'institute', name)} state={institutes.state} onRetry={institutes.reload} />}</Field>
           </div>
           {inv.type === 'internal' && <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {portalRole === 'Faculty' && <Field label="MIS ID"><input className={inputClass} data-testid={`inventor-${i}-misId`} maxLength={64} value={inv.misId} onChange={(e) => updateInventor(i, 'misId', e.target.value)} /></Field>}
-            <Field label="Department"><input className={inputClass} data-testid={`inventor-${i}-department`} maxLength={255} value={inv.department} onChange={(e) => updateInventor(i, 'department', e.target.value)} /></Field>
+            {portalRole === 'Faculty' && <Field label="MIS ID"><input className={inputClass} data-testid={`inventor-${i}-misId`} maxLength={64} placeholder="e.g. PU-FAC-1042" value={inv.misId} onChange={(e) => updateInventor(i, 'misId', e.target.value)} /></Field>}
+            <Field label="Department"><input className={inputClass} data-testid={`inventor-${i}-department`} maxLength={255} placeholder="e.g. Computer Science & Engineering" value={inv.department} onChange={(e) => updateInventor(i, 'department', e.target.value)} /></Field>
           </div>}
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <Field label="Mobile Number" required error={errors[`inventor-${i}-mobile`]}><input className={inputClass} inputMode="tel" value={inv.mobile} onChange={(e) => updateInventor(i, 'mobile', e.target.value)} /></Field>
-            <Field label="Email ID" required error={errors[`inventor-${i}-email`]}><input className={inputClass} type="email" readOnly={i === 0 && Boolean(inv.portalUserId)} value={inv.email} onChange={(e) => updateInventor(i, 'email', e.target.value)} /></Field>
+            <Field label="Mobile Number" required error={errors[`inventor-${i}-mobile`]}>
+              {(() => {
+                const match = /^(\+\d{1,4})\s*(.*)$/.exec(inv.mobile);
+                const code = match ? match[1] : '+91';
+                const digits = (match ? match[2] : inv.mobile).replace(/\D/g, '').slice(0, 10);
+                return (
+                  <div className="flex gap-2">
+                    <select
+                      aria-label="Country code"
+                      className="w-28 shrink-0 rounded-xl border border-gray-300 bg-white px-2.5 py-2.5 text-sm text-gray-900 outline-none focus:border-brand focus:ring-2 focus:ring-primary-100"
+                      value={code}
+                      onChange={(e) => updateInventor(i, 'mobile', `${e.target.value} ${digits}`)}
+                    >
+                      <option value="+91">+91 (IN)</option>
+                      <option value="+1">+1 (US/CA)</option>
+                      <option value="+44">+44 (UK)</option>
+                      <option value="+61">+61 (AU)</option>
+                      <option value="+971">+971 (AE)</option>
+                      <option value="+65">+65 (SG)</option>
+                      <option value="+49">+49 (DE)</option>
+                      <option value="+81">+81 (JP)</option>
+                    </select>
+                    <input
+                      className={inputClass}
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="10-digit number (e.g. 9876543210)"
+                      value={digits}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/\D/g, '').slice(0, 10);
+                        updateInventor(i, 'mobile', `${code} ${clean}`);
+                      }}
+                    />
+                  </div>
+                );
+              })()}
+            </Field>
+            <Field label="Email ID" required error={errors[`inventor-${i}-email`]}><input className={inputClass} type="email" readOnly={i === 0 && Boolean(inv.portalUserId)} placeholder="e.g. name@paruluniversity.ac.in" value={inv.email} onChange={(e) => updateInventor(i, 'email', e.target.value)} /></Field>
           </div>
           <div className="mt-4 grid gap-4">
-            <Field label="Address" required error={errors[`inventor-${i}-address`]}><textarea className={inputClass} rows={2} maxLength={500} value={inv.address} onChange={(e) => updateInventor(i, 'address', e.target.value)} /></Field>
+            <Field label="Address" required error={errors[`inventor-${i}-address`]}><textarea className={inputClass} rows={2} maxLength={500} placeholder="House/Flat No., Street, Area / Landmark" value={inv.address} onChange={(e) => updateInventor(i, 'address', e.target.value)} /></Field>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-5">
-            <Field label="City" required error={errors[`inventor-${i}-city`]}><input className={inputClass} value={inv.city} onChange={(e) => updateInventor(i, 'city', e.target.value)} /></Field>
-            <Field label="State" required error={errors[`inventor-${i}-state`]}><input className={inputClass} value={inv.state} onChange={(e) => updateInventor(i, 'state', e.target.value)} /></Field>
-            <Field label="Pincode" required error={errors[`inventor-${i}-pincode`]}><input className={inputClass} inputMode="numeric" maxLength={6} value={inv.pincode} onChange={(e) => updateInventor(i, 'pincode', e.target.value.replace(/\D/g, ''))} /></Field>
-            <Field label="Country of Residence" required error={errors[`inventor-${i}-country`]}><input className={inputClass} value={inv.country} onChange={(e) => updateInventor(i, 'country', e.target.value)} /></Field>
-            <Field label="Nationality" required error={errors[`inventor-${i}-nationality`]}><input className={inputClass} value={inv.nationality} onChange={(e) => updateInventor(i, 'nationality', e.target.value)} /></Field>
+            <Field label="City" required error={errors[`inventor-${i}-city`]}><input className={inputClass} placeholder="e.g. Vadodara" value={inv.city} onChange={(e) => updateInventor(i, 'city', e.target.value)} /></Field>
+            <Field label="State" required error={errors[`inventor-${i}-state`]}>
+              {!inv.country || inv.country === 'India' ? (
+                <select className={inputClass} value={inv.state} onChange={(e) => updateInventor(i, 'state', e.target.value)}>
+                  <option value="">Select State / UT</option>
+                  {INDIAN_STATES_AND_UTS.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              ) : (
+                <input className={inputClass} placeholder="Enter state / province" value={inv.state} onChange={(e) => updateInventor(i, 'state', e.target.value)} />
+              )}
+            </Field>
+            <Field label="Pincode" required error={errors[`inventor-${i}-pincode`]}><input className={inputClass} inputMode="numeric" maxLength={6} placeholder="e.g. 391760" value={inv.pincode} onChange={(e) => updateInventor(i, 'pincode', e.target.value.replace(/\D/g, ''))} /></Field>
+            <Field label="Country of Residence" required error={errors[`inventor-${i}-country`]}>
+              <select
+                className={inputClass}
+                value={COUNTRY_OPTIONS.includes(inv.country) ? inv.country : (inv.country ? 'Other' : '')}
+                onChange={(e) => {
+                  const nextCountry = e.target.value;
+                  updateInventor(i, 'country', nextCountry);
+                  if (nextCountry !== 'India' && INDIAN_STATES_AND_UTS.includes(inv.state)) {
+                    updateInventor(i, 'state', '');
+                  }
+                }}
+              >
+                <option value="">Select Country</option>
+                {COUNTRY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Nationality" required error={errors[`inventor-${i}-nationality`]}><input className={inputClass} placeholder="e.g. Indian" value={inv.nationality} onChange={(e) => updateInventor(i, 'nationality', e.target.value)} /></Field>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <Field label="Signature upload (PDF, PNG or JPG)" required error={errors[sigKey]}>
+            <Field label="Signature upload (PNG or JPG image only)" required hint="Upload a clear PNG or JPG image of the inventor's signature on a white background. This image is embedded into Patent Form 1." error={errors[sigKey]}>
               <input className={inputClass} type="file" accept={SIGNATURE_ACCEPT} onChange={(e) => { selectFile({ kind: 'signature', inventorId: inv.id }, sigKey, e.target.files?.[0]); e.target.value = ''; }} />
               {queuedSignature ? <p className="mt-1.5 text-xs text-amber-700">{queuedSignature.file.name} — uploads when you save{inv.signature ? ' (replaces the current file)' : ''}</p>
                 : inv.signature && <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-gray-700"><FileText className="h-3.5 w-3.5 text-brand" />{inv.signature.fileName}<ScanBadge status={inv.signature.scanStatus} /></p>}
@@ -356,39 +426,39 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
         </div>;
       })}<button type="button" onClick={() => update('inventors', [...form.inventors, emptyInventor('internal')])} className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 py-3 text-sm font-semibold text-primary-700 hover:bg-primary-50"><Plus className="h-4 w-4" />Add More Inventors</button></div></Section>}
 
-      {step === 2 && <Section title="2. Details of the Invention"><div className="grid gap-5">
-        <Field label="Title of the Invention" required error={errors.title}><input className={inputClass} maxLength={512} value={form.title} onChange={(e) => update('title', e.target.value)} /></Field>
-        <Field label="Mode of Filing" required error={errors.modeOfFiling}><select className={inputClass} value={form.modeOfFiling} onChange={(e) => update('modeOfFiling', e.target.value)}><option value="">Select any option</option>{MODE_OF_FILING_OPTIONS.map((m) => <option key={m}>{m}</option>)}</select></Field>
-        <Field label="Source of Invention" required error={errors.sourceOfInvention}><div className="grid grid-cols-3 gap-2 md:grid-cols-6">{['UG', 'PG', 'PhD', 'IMR', 'EMR', 'Other'].map((x) => <Choice key={x} label={x} active={form.sourceOfInvention === x} onClick={() => update('sourceOfInvention', x)} />)}</div></Field>
-        <Field label="Funding / Sponsoring Agency"><input className={inputClass} value={form.fundingAgency} onChange={(e) => update('fundingAgency', e.target.value)} /></Field>
-        <Field label="Invention Related To" required error={errors.inventionRelatedTo}><div className="grid grid-cols-3 gap-2">{['Product', 'Process', 'Both'].map((x) => <Choice key={x} label={x} active={form.inventionRelatedTo === x} onClick={() => update('inventionRelatedTo', x)} />)}</div></Field>
-        <Field label="Industrial Application" required error={errors.industrialApplication}><textarea className={inputClass} rows={4} value={form.industrialApplication} onChange={(e) => update('industrialApplication', e.target.value)} /></Field>
-        <Field label="Has this invention been disclosed in the public domain?" required error={errors.publicDisclosure}><div className="grid grid-cols-2 gap-2"><Choice label="Yes" active={form.publicDisclosure === 'yes'} onClick={() => update('publicDisclosure', 'yes')} /><Choice label="No" active={form.publicDisclosure === 'no'} onClick={() => update('publicDisclosure', 'no')} /></div></Field>
-        {form.publicDisclosure === 'yes' && <div className="rounded-xl border border-primary-100 bg-primary-50/50 p-4"><Field label="Public disclosure URL" required error={errors.publicLinks}><div className="space-y-2">{form.publicLinks.map((link, i) => <div className="flex gap-2" key={i}><input className={inputClass} type="url" value={link} onChange={(e) => update('publicLinks', form.publicLinks.map((x, j) => (j === i ? e.target.value : x)))} />{i > 0 && <button type="button" className="px-2 text-rose-600" onClick={() => update('publicLinks', form.publicLinks.filter((_, j) => j !== i))}><X className="h-4 w-4" /></button>}</div>)}<button type="button" className="text-xs font-semibold text-primary-700" onClick={() => update('publicLinks', [...form.publicLinks, ''])}>+ Add More Links</button></div></Field></div>}
-        <Field label="Objective of this Invention" required error={errors.objective}><textarea className={inputClass} rows={4} value={form.objective} onChange={(e) => update('objective', e.target.value)} /></Field>
-        <Field label="Problem Addressed by this Invention" required error={errors.problemAddressed}><textarea className={inputClass} rows={4} data-testid="problem-addressed" value={form.problemAddressed} onChange={(e) => update('problemAddressed', e.target.value)} /></Field>
-        <Field label="Research Gap" required error={errors.researchGap}><textarea className={inputClass} rows={4} data-testid="research-gap" value={form.researchGap} onChange={(e) => update('researchGap', e.target.value)} /></Field>
-        <Field label="Is a collaborating institute involved in this project?" required error={errors.collaboratingInstitute}><div className="grid grid-cols-2 gap-2"><Choice label="Yes" active={form.collaboratingInstitute === 'yes'} onClick={() => update('collaboratingInstitute', 'yes')} /><Choice label="No" active={form.collaboratingInstitute === 'no'} onClick={() => chooseNoCollaboration()} /></div></Field>
+      {step === 2 && <Section title="2. Details of the Invention" hint="Describe what your invention does, how it is funded or filed, its novelty, and whether it has been publicly disclosed."><div className="grid gap-5">
+        <Field label="Title of the Invention" required hint="Write a concise, technical title describing your invention (avoid marketing slogans)." error={errors.title}><input className={inputClass} maxLength={500} placeholder="e.g. SMART IOT-BASED WATER QUALITY MONITORING SYSTEM" value={form.title} onChange={(e) => update('title', e.target.value)} /></Field>
+        <Field label="Mode of Filing" required hint="Choose Parul University if filed under PU, SSIP for Student Startup & Innovation Policy, or Personal for individual filing." error={errors.modeOfFiling}><select className={inputClass} value={form.modeOfFiling} onChange={(e) => update('modeOfFiling', e.target.value)}><option value="">Select any option</option>{MODE_OF_FILING_OPTIONS.map((m) => <option key={m}>{m}</option>)}</select></Field>
+        <Field label="Source of Invention" required hint="Select the academic or research program from which this invention originated." error={errors.sourceOfInvention}><div className="grid grid-cols-3 gap-2 md:grid-cols-6">{['UG', 'PG', 'PhD', 'IMR', 'EMR', 'Other'].map((x) => <Choice key={x} label={x} active={form.sourceOfInvention === x} onClick={() => update('sourceOfInvention', x)} />)}</div></Field>
+        <Field label="Funding / Sponsoring Agency" hint="Mention any external or internal grant/agency supporting this work, or leave blank / NA."><input className={inputClass} placeholder="e.g. SSIP Gujarat, DST, or NA if self-funded" value={form.fundingAgency} onChange={(e) => update('fundingAgency', e.target.value)} /></Field>
+        <Field label="Invention Related To" required hint="Indicate whether the invention is a physical Product, a Process/method, or Both." error={errors.inventionRelatedTo}><div className="grid grid-cols-3 gap-2">{['Product', 'Process', 'Both'].map((x) => <Choice key={x} label={x} active={form.inventionRelatedTo === x} onClick={() => update('inventionRelatedTo', x)} />)}</div></Field>
+        <Field label="Industrial Application" required hint="Explain how industries or real-world users can manufacture, deploy, or use this invention." error={errors.industrialApplication}><textarea className={inputClass} rows={4} placeholder="Describe which industries, sectors, or end-users can adopt this invention and how it is applied..." value={form.industrialApplication} onChange={(e) => update('industrialApplication', e.target.value)} /></Field>
+        <Field label="Has this invention been disclosed in the public domain?" required hint="Select Yes if you have already published a paper, presented at a conference, posted online, or demonstrated it publicly." error={errors.publicDisclosure}><div className="grid grid-cols-2 gap-2"><Choice label="Yes" active={form.publicDisclosure === 'yes'} onClick={() => update('publicDisclosure', 'yes')} /><Choice label="No" active={form.publicDisclosure === 'no'} onClick={() => update('publicDisclosure', 'no')} /></div></Field>
+        {form.publicDisclosure === 'yes' && <div className="rounded-xl border border-primary-100 bg-primary-50/50 p-4"><Field label="Public disclosure URL" required error={errors.publicLinks}><div className="space-y-2">{form.publicLinks.map((link, i) => <div className="flex gap-2" key={i}><input className={inputClass} type="url" placeholder="https://doi.org/... or link to published paper / video" value={link} onChange={(e) => update('publicLinks', form.publicLinks.map((x, j) => (j === i ? e.target.value : x)))} />{i > 0 && <button type="button" className="px-2 text-rose-600" onClick={() => update('publicLinks', form.publicLinks.filter((_, j) => j !== i))}><X className="h-4 w-4" /></button>}</div>)}<button type="button" className="text-xs font-semibold text-primary-700" onClick={() => update('publicLinks', [...form.publicLinks, ''])}>+ Add More Links</button></div></Field></div>}
+        <Field label="Objective of this Invention" required hint="State the main technical goal your invention achieves." error={errors.objective}><textarea className={inputClass} rows={4} placeholder="State the primary technical objective (e.g. To provide a low-cost, real-time system that...)" value={form.objective} onChange={(e) => update('objective', e.target.value)} /></Field>
+        <Field label="Problem Addressed by this Invention" required hint="Describe the specific limitation or problem in existing solutions." error={errors.problemAddressed}><textarea className={inputClass} rows={4} data-testid="problem-addressed" placeholder="Explain the specific problem or inefficiency in current methods/devices..." value={form.problemAddressed} onChange={(e) => update('problemAddressed', e.target.value)} /></Field>
+        <Field label="Research Gap" required hint="Explain what existing prior art or products fail to solve." error={errors.researchGap}><textarea className={inputClass} rows={4} data-testid="research-gap" placeholder="Summarize what existing patents/papers lack that your invention overcomes..." value={form.researchGap} onChange={(e) => update('researchGap', e.target.value)} /></Field>
+        <Field label="Is a collaborating institute involved in this project?" required hint="Select Yes if co-inventors or resources from another institution were involved; you will need to upload an MOU." error={errors.collaboratingInstitute}><div className="grid grid-cols-2 gap-2"><Choice label="Yes" active={form.collaboratingInstitute === 'yes'} onClick={() => update('collaboratingInstitute', 'yes')} /><Choice label="No" active={form.collaboratingInstitute === 'no'} onClick={() => chooseNoCollaboration()} /></div></Field>
         {form.collaboratingInstitute === 'yes' && <div className="space-y-4 rounded-xl border border-primary-100 bg-primary-50/50 p-4">
-          <Field label="Name of the collaborating institute" required error={errors.collaboratingInstituteName}><input className={inputClass} data-testid="collaborating-institute-name" maxLength={255} value={form.collaboratingInstituteName} onChange={(e) => update('collaboratingInstituteName', e.target.value)} /></Field>
+          <Field label="Name of the collaborating institute" required error={errors.collaboratingInstituteName}><input className={inputClass} data-testid="collaborating-institute-name" maxLength={255} placeholder="e.g. Sardar Vallabhbhai National Institute of Technology" value={form.collaboratingInstituteName} onChange={(e) => update('collaboratingInstituteName', e.target.value)} /></Field>
           <Field label="MOU proof (PDF, PNG, JPG or ZIP)" required error={errors.mouProof}>
             <input className={inputClass} type="file" accept={DOCUMENT_ACCEPT} data-testid="mou-proof-file" onChange={(e) => { selectFile({ kind: 'mou' }, 'mouProof', e.target.files?.[0]); e.target.value = ''; }} />
             {pendingMou ? <p className="mt-1.5 text-xs text-amber-700">{pendingMou.file.name} ({kb(pendingMou.file.size)}) — uploads when you save{form.mouProof ? ' (replaces the current file)' : ''}</p>
               : form.mouProof && <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-gray-700"><FileText className="h-3.5 w-3.5 text-brand" />{form.mouProof.fileName}<ScanBadge status={form.mouProof.scanStatus} /><button type="button" disabled={busy} aria-label="Remove MOU proof" onClick={() => { const proof = form.mouProof; if (proof) void removeUploaded(proof, (f) => ({ ...f, mouProof: null })); }} className="text-rose-600 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /></button></p>}
           </Field>
         </div>}
-        <Field label="Novelty (Uniqueness)" required error={errors.novelty}><textarea className={inputClass} rows={4} value={form.novelty} onChange={(e) => update('novelty', e.target.value)} /></Field>
-        <Field label="Keywords" required error={errors.keywords}><textarea className={inputClass} rows={3} value={form.keywords} onChange={(e) => update('keywords', e.target.value)} /></Field>
-        <Field label="TRL Level (1–9)" required error={errors.trlLevel}><select className={inputClass} value={form.trlLevel} onChange={(e) => update('trlLevel', e.target.value)}><option value="">Select TRL level</option>{TRL_LEVELS.map((level) => <option key={level.value} value={level.value}>{level.label}</option>)}</select></Field>
+        <Field label="Novelty (Uniqueness)" required hint="Highlight the new technical features that distinguish your invention from existing solutions." error={errors.novelty}><textarea className={inputClass} rows={4} placeholder="List the unique technical features or components that make this invention novel..." value={form.novelty} onChange={(e) => update('novelty', e.target.value)} /></Field>
+        <Field label="Keywords" required hint="Enter comma-separated technical keywords to help Legal conduct prior-art searches." error={errors.keywords}><textarea className={inputClass} rows={3} placeholder="e.g. IoT, biosensor, microcontroller, real-time monitoring" value={form.keywords} onChange={(e) => update('keywords', e.target.value)} /></Field>
+        <Field label="TRL Level (1–9)" required hint="Technology Readiness Level: TRL 1–3 is concept/research, TRL 4–6 is lab/prototype validation, TRL 7–9 is field-ready." error={errors.trlLevel}><select className={inputClass} value={form.trlLevel} onChange={(e) => update('trlLevel', e.target.value)}><option value="">Select TRL level</option>{TRL_LEVELS.map((level) => <option key={level.value} value={level.value}>{level.label}</option>)}</select></Field>
       </div></Section>}
 
-      {step === 3 && <Section title="3. Detailed Description of the Project"><div className="grid gap-5">
-        <Field label="Background of the Project" required error={errors.background}><textarea className={inputClass} rows={6} value={form.background} onChange={(e) => update('background', e.target.value)} /></Field>
-        <Field label="Results and Advantages" required error={errors.results}><textarea className={inputClass} rows={5} value={form.results} onChange={(e) => update('results', e.target.value)} /></Field>
-        <Field label="Prior Art"><div className="grid gap-3 md:grid-cols-2">{['Patent', 'Publication', 'Blog', 'Social Media', 'Other'].map((kind) => <div className="rounded-xl border border-canvas-line p-3" key={kind}><label className="flex items-center gap-2 text-sm font-semibold text-gray-700"><input type="checkbox" checked={kind in form.priorArt} onChange={(e) => update('priorArt', e.target.checked ? { ...form.priorArt, [kind]: '' } : Object.fromEntries(Object.entries(form.priorArt).filter(([key]) => key !== kind)))} />{kind}</label>{kind in form.priorArt && <input className={`${inputClass} mt-2`} value={form.priorArt[kind]} onChange={(e) => update('priorArt', { ...form.priorArt, [kind]: e.target.value })} />}</div>)}</div></Field>
+      {step === 3 && <Section title="3. Detailed Description of the Project" hint="Provide the complete technical working, diagrams, write-ups (Word/PDF), and prototype media so Legal can draft the patent specification."><div className="grid gap-5">
+        <Field label="Background of the Project" required error={errors.background}><textarea className={inputClass} rows={6} placeholder="Provide the technical background, existing systems, and how your invention works in detail..." value={form.background} onChange={(e) => update('background', e.target.value)} /></Field>
+        <Field label="Results and Advantages" required error={errors.results}><textarea className={inputClass} rows={5} placeholder="Summarize experimental results, performance improvements, cost savings, or key advantages..." value={form.results} onChange={(e) => update('results', e.target.value)} /></Field>
+        <Field label="Prior Art"><div className="grid gap-3 md:grid-cols-2">{['Patent', 'Publication', 'Blog', 'Social Media', 'Other'].map((kind) => <div className="rounded-xl border border-canvas-line p-3" key={kind}><label className="flex items-center gap-2 text-sm font-semibold text-gray-700"><input type="checkbox" checked={kind in form.priorArt} onChange={(e) => update('priorArt', e.target.checked ? { ...form.priorArt, [kind]: '' } : Object.fromEntries(Object.entries(form.priorArt).filter(([key]) => key !== kind)))} />{kind}</label>{kind in form.priorArt && <input className={`${inputClass} mt-2`} placeholder={`Enter ${kind} reference, number, or URL`} value={form.priorArt[kind]} onChange={(e) => update('priorArt', { ...form.priorArt, [kind]: e.target.value })} />}</div>)}</div></Field>
         <div className="rounded-2xl border border-canvas-line bg-gray-50 p-4">
           <div className="mb-3 flex items-center gap-2"><Paperclip className="h-4 w-4 text-brand" /><h3 className="text-sm font-bold text-gray-900">Supporting Documents <span className="text-rose-600">*</span></h3></div>
-          <p className="mb-3 text-xs text-gray-500">PDF, PNG, JPG or ZIP · maximum 25 MB each. At least one document describing the invention is required. Files are uploaded and scanned when you save the draft.</p>
+          <p className="mb-3 text-xs text-gray-500">PDF, Word (DOC/DOCX), PNG, JPG or ZIP · maximum 25 MB each. At least one document describing the invention is required. Files are uploaded and scanned when you save the draft.</p>
           <div className="grid gap-3 md:grid-cols-4">{DOCUMENT_CATEGORIES.map((kind) => <button type="button" key={kind} onClick={() => fileInputs.current[kind]?.click()} className="rounded-xl border border-dashed border-gray-300 bg-white p-4 text-xs font-semibold text-gray-700 hover:border-primary-400 hover:bg-primary-50"><Upload className="mx-auto mb-2 h-4 w-4" />Add {kind}<input ref={(el) => { fileInputs.current[kind] = el; }} hidden type="file" accept={DOCUMENT_ACCEPT} onChange={(e) => { selectFile({ kind: 'document', category: kind }, 'documents', e.target.files?.[0]); e.target.value = ''; }} /></button>)}</div>
           {errors.documents && <p className="mt-2 text-xs text-rose-600">{errors.documents}</p>}
           {(form.documents.length > 0 || pendingDocs.length > 0) && <div className="mt-4 space-y-2">
@@ -408,7 +478,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
       {step === 4 && <div className="space-y-5">
         <div className="rounded-2xl border border-primary-100 bg-primary-50 p-4 text-sm text-primary-900">Review every section carefully. Use Modify to return to a step; your entries remain in this form.</div>
         <Section title="A. Inventor Details" onModify={() => setStep(1)}><div className="space-y-3">{form.inventors.map((inv, i) => <p className="text-sm text-gray-800" key={inv.id}><b>{i === 0 ? 'Primary inventor' : `Inventor ${i + 1}`}:</b> {fullName(inv)} · {i === 0 ? 'internal' : inv.type} · {inv.email} · {inv.mobile}{portalRole === 'Student' && inv.enrollmentNumber && ` · Enrollment ${inv.enrollmentNumber}`}{inv.institute && ` · ${inv.institute}`}{inv.misId && ` · MIS ${inv.misId}`}{inv.department && ` · ${inv.department}`}</p>)}</div></Section>
-        <Section title="B. Invention Details" onModify={() => setStep(2)}><div className="grid gap-3 text-sm md:grid-cols-2"><p><b>Title:</b> {form.title}</p><p><b>Mode:</b> {form.modeOfFiling}</p><p><b>Source:</b> {form.sourceOfInvention}</p><p><b>Related to:</b> {form.inventionRelatedTo}</p><p><b>TRL:</b> {form.trlLevel}</p><p><b>Public disclosure:</b> {form.publicDisclosure}</p><p><b>Collaborating institute:</b> {form.collaboratingInstitute === 'yes' ? `Yes — ${form.collaboratingInstituteName}` : form.collaboratingInstitute}</p></div><p className="mt-3 whitespace-pre-wrap text-sm"><b>Problem addressed:</b> {form.problemAddressed}</p><p className="mt-3 whitespace-pre-wrap text-sm"><b>Research gap:</b> {form.researchGap}</p>{form.publicDisclosure === 'yes' && <p className="mt-3 text-sm"><b>URLs:</b> {form.publicLinks.filter(Boolean).join(', ')}</p>}</Section>
+        <Section title="B. Invention Details" onModify={() => setStep(2)}><div className="grid gap-3 text-sm md:grid-cols-2"><p><b>Title:</b> <span className="uppercase">{form.title}</span></p><p><b>Mode:</b> {form.modeOfFiling}</p><p><b>Source:</b> {form.sourceOfInvention}</p><p><b>Related to:</b> {form.inventionRelatedTo}</p><p><b>TRL:</b> {form.trlLevel}</p><p><b>Public disclosure:</b> {form.publicDisclosure}</p><p><b>Collaborating institute:</b> {form.collaboratingInstitute === 'yes' ? `Yes — ${form.collaboratingInstituteName}` : form.collaboratingInstitute}</p></div><p className="mt-3 whitespace-pre-wrap text-sm"><b>Problem addressed:</b> {form.problemAddressed}</p><p className="mt-3 whitespace-pre-wrap text-sm"><b>Research gap:</b> {form.researchGap}</p>{form.publicDisclosure === 'yes' && <p className="mt-3 text-sm"><b>URLs:</b> {form.publicLinks.filter(Boolean).join(', ')}</p>}</Section>
         <Section title="C. Detailed Project Description" onModify={() => setStep(3)}><p className="whitespace-pre-wrap text-sm"><b>Background:</b> {form.background}</p><p className="mt-3 whitespace-pre-wrap text-sm"><b>Results:</b> {form.results}</p><p className="mt-3 whitespace-pre-wrap text-sm"><b>Prior art:</b> {Object.entries(form.priorArt).map(([k, v]) => `${k}: ${v}`).join('\n') || 'None selected'}</p></Section>
         <Section title="D. Supporting Documents and Prototype" onModify={() => setStep(3)}><p className="text-sm text-gray-700">{totalFiles} file(s) attached{pending.length > 0 && `, ${pending.length} of which will upload when you submit`}.</p></Section>
         <Section title="E. Public Disclosure and Royalty Information" onModify={() => setStep(2)}><p className="text-sm text-gray-700">Public disclosure: <b>{form.publicDisclosure}</b>. Royalty required: <b>{form.royaltyUsed}</b>{form.royaltyUsed === 'yes' && form.royaltyDetails && ` — ${form.royaltyDetails}`}</p></Section>

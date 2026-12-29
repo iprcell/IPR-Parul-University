@@ -59,6 +59,8 @@ interface PortalShellProps {
   user?: PortalShellUser | null;
 }
 
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes of inactivity
+
 export function PortalShell({
   role,
   currentPath,
@@ -127,6 +129,27 @@ export function PortalShell({
     }
   };
 
+
+  const logoutRef = useRef<() => Promise<void>>(async () => {});
+  logoutRef.current = handleLogout;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || process.env.NODE_ENV === 'test') return;
+    let timer: ReturnType<typeof setTimeout>;
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void logoutRef.current();
+      }, IDLE_TIMEOUT_MS);
+    };
+    const events: Array<keyof WindowEventMap> = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    resetTimer();
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, []);
 
   const portalLabels: Record<PortalRoleType, string> = {
     Student: 'Student Portal',

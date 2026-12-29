@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PortalShell } from '../../../components/layout/PortalShell';
+import { DateTimePicker } from '../../../components/ui/DateTimePicker';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { LegalAssignmentDialog } from '../../../components/admin/LegalAssignmentDialog';
 import type {
@@ -21,8 +22,10 @@ import {
   Eye,
   X,
   RefreshCw,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Plus
 } from 'lucide-react';
+import { AddPastPatentModal } from '../../../components/forms/AddPastPatentModal';
 
 interface AdminSessionUser {
   id: string;
@@ -60,9 +63,18 @@ export default function AdminPatentsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('');
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const stage = params.get('stage');
+      if (stage) setStageFilter(stage);
+    }
+  }, []);
+
   const [actionBanner, setActionBanner] = useState('');
   const [actionError, setActionError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showAddPastPatent, setShowAddPastPatent] = useState(false);
 
   // Assignment / Takeover Modal
   const [assignModalDisclosure, setAssignModalDisclosure] = useState<DisclosureRow | null>(null);
@@ -75,6 +87,11 @@ export default function AdminPatentsPage() {
 
   // Patent Stage Transition Modal
   const [transitionPatent, setTransitionPatent] = useState<PatentApplicationListItemDto | null>(null);
+  const [transitionAppNumber, setTransitionAppNumber] = useState('');
+  const [transitionFilingDate, setTransitionFilingDate] = useState('');
+  const [transitionPubNumber, setTransitionPubNumber] = useState('');
+  const [transitionPubDate, setTransitionPubDate] = useState('');
+  const [transitionHearingAt, setTransitionHearingAt] = useState('');
   const [toStage, setToStage] = useState<string>('');
   const [transitionReason, setTransitionReason] = useState('');
 
@@ -138,18 +155,30 @@ export default function AdminPatentsPage() {
     void loadWorkspace();
   }, [loadWorkspace]);
 
+  const patentByDisclosure = useMemo(() => {
+    const map = new Map<string, PatentApplicationListItemDto>();
+    for (const p of patents) {
+      const prev = map.get(p.disclosureId);
+      if (!prev || prev.createdAt < p.createdAt) map.set(p.disclosureId, p);
+    }
+    return map;
+  }, [patents]);
+
   const filteredDisclosures = useMemo(() => {
     return disclosures.filter((d) => {
       if (d.status === 'DRAFT') return false;
+      const linkedPatent = patentByDisclosure.get(d.id);
+      if (stageFilter && linkedPatent?.currentStage !== stageFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         const matchesTitle = d.title.toLowerCase().includes(q);
         const matchesTrack = (d.trackingNumber || '').toLowerCase().includes(q);
-        if (!matchesTitle && !matchesTrack) return false;
+        const matchesApp = (linkedPatent?.applicationNumber || '').toLowerCase().includes(q);
+        if (!matchesTitle && !matchesTrack && !matchesApp) return false;
       }
       return true;
     });
-  }, [disclosures, searchQuery]);
+  }, [disclosures, patentByDisclosure, searchQuery, stageFilter]);
 
   const filteredPatents = useMemo(() => {
     return patents.filter((p) => {
@@ -163,15 +192,6 @@ export default function AdminPatentsPage() {
       return true;
     });
   }, [patents, searchQuery, stageFilter]);
-
-  const patentByDisclosure = useMemo(() => {
-    const map = new Map<string, PatentApplicationListItemDto>();
-    for (const p of patents) {
-      const prev = map.get(p.disclosureId);
-      if (!prev || p.createdAt > prev.createdAt) map.set(p.disclosureId, p);
-    }
-    return map;
-  }, [patents]);
 
   const openAssignmentModal = (d: DisclosureRow, mode: 'ASSIGN' | 'TAKEOVER') => {
     setActionError('');
@@ -208,8 +228,40 @@ export default function AdminPatentsPage() {
       setActionError('Transition reason is required.');
       return;
     }
+    const needsFilingDetails = transitionPatent.currentStage === 'FILING' && toStage === 'PUBLISHING';
+    const needsPubDetails = transitionPatent.currentStage === 'PUBLISHING' && toStage === 'FER';
+    const needsHearingDate = toStage === 'HEARING';
+    if (needsFilingDetails && (!transitionAppNumber.trim() || !transitionFilingDate.trim())) {
+      setActionError('Application Number and Filing Date are required after completing the Filing stage.');
+      return;
+    }
+    if (needsPubDetails && (!transitionPubNumber.trim() || !transitionPubDate.trim())) {
+      setActionError('Publication Number and Publication Date are required after completing the Publishing stage.');
+      return;
+    }
+    if (needsHearingDate && !transitionHearingAt.trim()) {
+      setActionError('Hearing Date & Time is required when moving to Hearing stage.');
+      return;
+    }
+    if (needsHearingDate && new Date(transitionHearingAt).getTime() < Date.now()) {
+      setActionError('Hearing Date & Time cannot be in the past.');
+      return;
+    }
     setSubmitting(true);
     try {
+      const payload: Record<string, string> = {
+        toStage,
+        transitionReason: transitionReason.trim()
+      };
+      if (needsFilingDetails) {
+        payload.applicationNumber = transitionAppNumber.trim();
+        payload.filingDate = transitionFilingDate.trim();
+      } else if (needsPubDetails) {
+        payload.publicationNumber = transitionPubNumber.trim();
+        payload.publicationDate = transitionPubDate.trim();
+      } else if (needsHearingDate) {
+        payload.hearingAt = new Date(transitionHearingAt).toISOString();
+      }
       const res = await fetch(`/api/bff/patents/${transitionPatent.id}/stage-transition`, {
         method: 'POST',
         headers: {
@@ -217,10 +269,7 @@ export default function AdminPatentsPage() {
           'X-CSRF-Token': csrfToken
         },
         credentials: 'include',
-        body: JSON.stringify({
-          toStage,
-          transitionReason: transitionReason.trim()
-        })
+        body: JSON.stringify(payload)
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -245,14 +294,26 @@ export default function AdminPatentsPage() {
       title="Legal Operations & Patent Portfolio Oversight"
       subtitle="Assign submitted disclosures to Internal or External Legal, take over cases, and move patents through their stages"
       actions={
-        <button
-          type="button"
-          onClick={() => void loadWorkspace()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAddPastPatent(true)}
+            data-testid="add-past-patent-btn"
+            title="Import a previously filed, published, or granted patent by its Application Number"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl transition"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Past Patent</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadWorkspace()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
+          </button>
+        </div>
       }
     >
       {actionBanner && (
@@ -307,11 +368,11 @@ export default function AdminPatentsPage() {
         </select>
       </section>
 
-      {/* Disclosures Requiring / Under Legal Oversight */}
+      {/* Unified Patent & Disclosure Portfolio */}
       <section className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-bold text-gray-900">Institutional Disclosures &amp; Legal Assignments</h2>
-          <span className="text-xs text-gray-500">{filteredDisclosures.length} disclosure(s)</span>
+          <h2 className="text-sm font-bold text-gray-900">Patent &amp; Disclosure Portfolio</h2>
+          <span className="text-xs text-gray-500">{filteredDisclosures.length} case(s)</span>
         </div>
 
         {loading ? (
@@ -319,153 +380,114 @@ export default function AdminPatentsPage() {
             Loading institutional Legal operations...
           </div>
         ) : filteredDisclosures.length === 0 ? (
-          <div className="py-10 text-center text-xs text-gray-500">No disclosures found.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
-                  <th className="px-4 py-3 font-semibold">Tracking / Title</th>
-                  <th className="px-4 py-3 font-semibold">Disclosure Status</th>
-                  <th className="px-4 py-3 font-semibold">Patent Stage</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filteredDisclosures.map((d) => (
-                  <tr key={d.id} className="hover:bg-gray-50/60">
-                    <td className="min-w-[14rem] px-4 py-3">
-                      <p className="font-mono text-[11px] text-rose-700 font-semibold">
-                        {d.trackingNumber || 'DRAFT'}
-                      </p>
-                      <p className="font-bold text-gray-900">{d.title}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={d.status} size="sm" />
-                    </td>
-                    <td className="px-4 py-3" data-testid={`disclosure-stage-${d.id}`}>
-                      {patentByDisclosure.get(d.id) ? (
-                        <StatusBadge status={patentByDisclosure.get(d.id)!.currentStage} size="sm" />
-                      ) : (
-                        <span className="text-gray-400">Awaiting Legal assignment</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex flex-wrap justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => router.push(`/admin/disclosures/${d.id}`)}
-                          data-testid={`view-disclosure-${d.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openAssignmentModal(d, 'ASSIGN')}
-                          data-testid={`assign-legal-${d.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition"
-                        >
-                          <UserCheck className="w-3.5 h-3.5" />
-                          <span>Assign Legal</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openAssignmentModal(d, 'TAKEOVER')}
-                          data-testid={`takeover-legal-${d.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition"
-                        >
-                          <ShieldAlert className="w-3.5 h-3.5" />
-                          <span>Take Over</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void openHistoryModal(d)}
-                          data-testid={`history-legal-${d.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-canvas-line transition"
-                        >
-                          <History className="w-3.5 h-3.5" />
-                          <span>History</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {/* Patent Applications Oversight Table */}
-      <section className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-bold text-gray-900">Patent Applications Portfolio</h2>
-          <span className="text-xs text-gray-500">{filteredPatents.length} application(s)</span>
-        </div>
-
-        {filteredPatents.length === 0 ? (
           <div className="py-10 text-center text-xs text-gray-500" data-testid="patents-empty">
-            No patent applications matched the current filter.
+            No cases matched the current filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
-                  <th className="px-4 py-3 font-semibold">Patent / Disclosure</th>
+                  <th className="px-4 py-3 font-semibold">Tracking / Application &amp; Title</th>
                   <th className="px-4 py-3 font-semibold">Current Stage</th>
                   <th className="px-4 py-3 font-semibold">Assigned Counsel</th>
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredPatents.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50/60">
-                    <td className="min-w-[14rem] px-4 py-3">
-                      <p className="font-mono text-[11px] text-brand font-semibold">
-                        {p.applicationNumber || p.disclosureTrackingNumber || 'DOCKET PENDING'}
-                      </p>
-                      <p className="font-bold text-gray-900">{p.disclosureTitle}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={p.currentStage} size="sm" />
-                    </td>
-                    <td className="min-w-[10rem] px-4 py-3 text-gray-700">
-                      {p.assignedLegalOfficerName ? (
-                        <span>
-                          {p.assignedLegalOfficerName}{' '}
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
-                            {p.assignedLegalOfficerClassification || 'LEGAL'}
+                {filteredDisclosures.map((d) => {
+                  const patent = patentByDisclosure.get(d.id);
+                  return (
+                    <tr key={d.id} className="hover:bg-gray-50/60">
+                      <td className="min-w-[14rem] px-4 py-3">
+                        <p className="font-mono text-[11px] text-rose-700 font-semibold">
+                          {d.trackingNumber || patent?.applicationNumber || 'DRAFT'}
+                        </p>
+                        <p className="font-bold text-gray-900 uppercase">{d.title}</p>
+                      </td>
+                      <td className="px-4 py-3" data-testid={`disclosure-stage-${d.id}`}>
+                        {patent ? (
+                          <StatusBadge status={patent.currentStage} size="sm" />
+                        ) : (
+                          <span className="text-gray-400">Awaiting Legal assignment</span>
+                        )}
+                      </td>
+                      <td className="min-w-[10rem] px-4 py-3 text-gray-700">
+                        {patent?.assignedLegalOfficerName ? (
+                          <span>
+                            {patent.assignedLegalOfficerName}{' '}
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                              {patent.assignedLegalOfficerClassification || 'LEGAL'}
+                            </span>
                           </span>
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">Unassigned / Admin Oversight</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {nextStagesFor(p.currentStage).length === 0 ? (
-                        <span className="text-xs text-gray-400" data-testid={`patent-closed-${p.id}`}>Case closed</span>
-                      ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActionError('');
-                          setTransitionPatent(p);
-                          setToStage(nextStagesFor(p.currentStage)[0] ?? '');
-                          setTransitionReason('');
-                        }}
-                        data-testid={`transition-patent-${p.id}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
-                      >
-                        <ArrowRightLeft className="w-3.5 h-3.5" />
-                        <span>Transition Stage</span>
-                      </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                        ) : (
+                          <span className="text-gray-400">Unassigned / Admin Oversight</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => router.push(`/admin/disclosures/${d.id}`)}
+                            data-testid={`view-disclosure-${d.id}`}
+                            title="Open full disclosure, patent forms, attachments, and stage controls"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openAssignmentModal(d, 'ASSIGN')}
+                            data-testid={`assign-legal-${d.id}`}
+                            title="Assign this case to an Internal or External Legal officer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition"
+                          >
+                            <UserCheck className="w-3.5 h-3.5" />
+                            <span>Assign Legal</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openAssignmentModal(d, 'TAKEOVER')}
+                            data-testid={`takeover-legal-${d.id}`}
+                            title="Take direct Administrator control of this case"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition"
+                          >
+                            <ShieldAlert className="w-3.5 h-3.5" />
+                            <span>Take Over</span>
+                          </button>
+                          {patent && nextStagesFor(patent.currentStage).length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActionError('');
+                                setTransitionPatent(patent);
+                                setToStage(nextStagesFor(patent.currentStage)[0] ?? '');
+                                setTransitionReason('');
+                              }}
+                              data-testid={`transition-patent-${patent.id}`}
+                              title="Move this patent to the next stage (Filing/Publishing details required at those stages)"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
+                            >
+                              <ArrowRightLeft className="w-3.5 h-3.5" />
+                              <span>Transition Stage</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void openHistoryModal(d)}
+                            data-testid={`history-legal-${d.id}`}
+                            title="View Legal assignment and takeover history"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-canvas-line transition"
+                          >
+                            <History className="w-3.5 h-3.5" />
+                            <span>History</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -505,7 +527,7 @@ export default function AdminPatentsPage() {
                 <X className="w-5 h-5 text-gray-400" />
               </button>
             </div>
-            <p className="font-semibold text-gray-800">{historyDisclosure.title}</p>
+            <p className="font-semibold text-gray-800 uppercase">{historyDisclosure.title}</p>
             {loadingHistory ? (
               <p className="text-gray-500 py-4">Loading assignment history...</p>
             ) : assignmentHistory.length === 0 ? (
@@ -555,7 +577,7 @@ export default function AdminPatentsPage() {
               </button>
             </div>
             <form onSubmit={handleTransitionSubmit} className="space-y-4">
-              <p className="font-semibold text-gray-800">{transitionPatent.disclosureTitle}</p>
+              <p className="font-semibold text-gray-800 uppercase">{transitionPatent.disclosureTitle}</p>
               <div>
                 <label htmlFor="to-stage-select" className="block font-semibold text-gray-700 mb-1">
                   Target Stage
@@ -571,6 +593,81 @@ export default function AdminPatentsPage() {
                   ))}
                 </select>
               </div>
+              {transitionPatent.currentStage === 'FILING' && toStage === 'PUBLISHING' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                  <div>
+                    <label htmlFor="admin-stage-app-number" className="block font-semibold text-gray-700 mb-1">
+                      Application Number *
+                    </label>
+                    <input
+                      id="admin-stage-app-number"
+                      type="text"
+                      required
+                      value={transitionAppNumber}
+                      onChange={(e) => setTransitionAppNumber(e.target.value)}
+                      placeholder="e.g. 202621012345"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="admin-stage-filing-date" className="block font-semibold text-gray-700 mb-1">
+                      Filing Date *
+                    </label>
+                    <input
+                      id="admin-stage-filing-date"
+                      type="date"
+                      required
+                      value={transitionFilingDate}
+                      onChange={(e) => setTransitionFilingDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white"
+                    />
+                  </div>
+                </div>
+              )}
+              {transitionPatent.currentStage === 'PUBLISHING' && toStage === 'FER' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                  <div>
+                    <label htmlFor="admin-stage-pub-number" className="block font-semibold text-gray-700 mb-1">
+                      Publication Number *
+                    </label>
+                    <input
+                      id="admin-stage-pub-number"
+                      type="text"
+                      required
+                      value={transitionPubNumber}
+                      onChange={(e) => setTransitionPubNumber(e.target.value)}
+                      placeholder="e.g. 202621012345 A"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="admin-stage-pub-date" className="block font-semibold text-gray-700 mb-1">
+                      Publication Date *
+                    </label>
+                    <input
+                      id="admin-stage-pub-date"
+                      type="date"
+                      required
+                      value={transitionPubDate}
+                      onChange={(e) => setTransitionPubDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white"
+                    />
+                  </div>
+                </div>
+              )}
+              {toStage === 'HEARING' && (
+                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200">
+                  <label htmlFor="admin-stage-hearing-at" className="block font-semibold text-gray-700 mb-1">
+                    Hearing Date &amp; Time *
+                  </label>
+                  <DateTimePicker
+                    id="admin-stage-hearing-at"
+                    value={transitionHearingAt}
+                    onChange={setTransitionHearingAt}
+                    disablePast
+                  />
+                </div>
+              )}
               <div>
                 <label htmlFor="transition-reason-input" className="block font-semibold text-gray-700 mb-1">
                   Transition Reason
@@ -603,6 +700,18 @@ export default function AdminPatentsPage() {
             </form>
           </div>
         </div>
+      )}
+      {showAddPastPatent && (
+        <AddPastPatentModal
+          csrfToken={csrfToken}
+          legalOfficers={legalOfficers}
+          onClose={() => setShowAddPastPatent(false)}
+          onImported={(appNum) => {
+            setShowAddPastPatent(false);
+            setActionBanner(`Imported past patent "${appNum}".`);
+            void loadWorkspace();
+          }}
+        />
       )}
     </PortalShell>
   );

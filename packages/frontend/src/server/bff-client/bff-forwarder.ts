@@ -283,6 +283,7 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
   // ----- Institutes, agent profile, filing details (migration 022) -----
   { regex: /^\/institutes$/, method: 'GET', scope: 'OP_VIEW_INSTITUTES', mapToBackendPath: () => '/api/v1/institutes' },
   { regex: /^\/institutes$/, method: 'POST', scope: 'OP_MANAGE_INSTITUTES', mapToBackendPath: () => '/api/v1/institutes' },
+  { regex: /^\/institutes\/reorder$/, method: 'POST', scope: 'OP_MANAGE_INSTITUTES', mapToBackendPath: () => '/api/v1/institutes/reorder' },
   { regex: /^\/agent-profile$/, method: 'GET', scope: 'OP_VIEW_AGENT_PROFILE', mapToBackendPath: () => '/api/v1/agent-profile' },
   { regex: /^\/agent-profile$/, method: 'PUT', scope: 'OP_MANAGE_AGENT_PROFILE', mapToBackendPath: () => '/api/v1/agent-profile' },
   { regex: /^\/agent-profile\/signature$/, method: 'GET', scope: 'OP_VIEW_AGENT_PROFILE', mapToBackendPath: () => '/api/v1/agent-profile/signature' },
@@ -303,6 +304,150 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     method: 'GET',
     scope: 'OP_GENERATE_FORMS',
     mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/forms`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2\/drawings$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2/drawings`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2\/drawings\/([a-zA-Z0-9-]+)\/delete$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2/drawings/${m[2]}/delete`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form26$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form26`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form26$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form26`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form26\/stamp-paper$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form26/stamp-paper`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form26\/pu-signature$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form26/pu-signature`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form26\/stamp-paper\/delete$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form26/stamp-paper/delete`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form26\/pu-signature\/delete$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form26/pu-signature/delete`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form26\/applicant-signature$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form26/applicant-signature`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form26\/applicant-signature\/delete$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form26/applicant-signature/delete`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/fer-reply$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/fer-reply`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/fer-reply$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/fer-reply`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/fer-reply\/download$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/fer-reply/download`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/fer-reply\/delete$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/fer-reply/delete`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/stage-documents$/,
+    method: 'GET',
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/stage-documents`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/stage-documents$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/stage-documents`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/stage-documents\/([A-Z_]+)\/download$/,
+    method: 'GET',
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/stage-documents/${m[2]}/download`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/stage-documents\/([A-Z_]+)\/delete$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/stage-documents/${m[2]}/delete`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/parties$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/parties`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/parties$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/parties`
+  },
+  {
+    regex: /^\/patents\/import$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: () => '/api/v1/patents/import'
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/parties\/signature$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/parties/signature`
   },
   {
     regex: /^\/patents\/([a-zA-Z0-9-]+)\/forms\/([0-9]+)\/download$/,
@@ -351,6 +496,18 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: () => '/api/v1/reports/export/disclosures.csv'
   },
   {
+    regex: /^\/admin\/hearings$/,
+    method: 'GET',
+    scope: 'OP_ADMIN_MANAGE_USERS',
+    mapToBackendPath: () => '/api/v1/admin/hearings'
+  },
+  {
+    regex: /^\/legal\/hearings$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: () => '/api/v1/admin/hearings'
+  },
+  {
     regex: /^\/admin\/users$/,
     method: 'GET',
     scope: 'OP_ADMIN_MANAGE_USERS',
@@ -394,7 +551,7 @@ function createProblemResponse(
 }
 
 export class BffForwarder {
-  constructor(private readonly config: BffForwarderConfig) {}
+  constructor(private readonly config: BffForwarderConfig) { }
 
   public async forwardRequest(request: Request, subpath: string): Promise<Response> {
     const url = new URL(request.url);

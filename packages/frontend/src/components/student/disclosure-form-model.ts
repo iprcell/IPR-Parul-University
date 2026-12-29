@@ -119,6 +119,8 @@ export const TRL_LEVELS: ReadonlyArray<{ value: string; label: string }> = [
 export const MAX_ATTACHMENT_BYTES = 26214400; // 25 MB
 const EXTENSION_MIME: Record<string, string> = {
   '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -128,10 +130,10 @@ const EXTENSION_MIME: Record<string, string> = {
   '.webm': 'video/webm',
   '.mov': 'video/quicktime'
 };
-export const DOCUMENT_ACCEPT = '.pdf,.png,.jpg,.jpeg,.zip';
+export const DOCUMENT_ACCEPT = '.pdf,.doc,.docx,.png,.jpg,.jpeg,.zip';
 export const PROTOTYPE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.zip,.mp4,.webm,.mov';
-export const SIGNATURE_ACCEPT = '.pdf,.png,.jpg,.jpeg';
-const SIGNATURE_MIME = new Set(['application/pdf', 'image/png', 'image/jpeg']);
+export const SIGNATURE_ACCEPT = '.png,.jpg,.jpeg';
+const SIGNATURE_MIME = new Set(['image/png', 'image/jpeg']);
 const isVideoMime = (mime: string): boolean => mime.startsWith('video/');
 export const SIGNATURE_CATEGORY = 'Inventor Signature';
 export const PROTOTYPE_CATEGORY = 'Working Prototype';
@@ -154,9 +156,12 @@ export function resolveMimeType(fileName: string): string | null {
 /** Returns an error message, or null when the file is acceptable for the target. */
 export function checkFile(file: { name: string; size: number }, target: PendingTarget): string | null {
   const mime = resolveMimeType(file.name);
-  if (!mime) return `"${file.name}" is not a permitted type. Allowed: ${target.kind === 'prototype' ? 'PDF, PNG, JPG, ZIP, MP4, WebM, MOV' : 'PDF, PNG, JPG, ZIP'}.`;
+  if (!mime) return `"${file.name}" is not a permitted type. Allowed: ${target.kind === 'prototype' ? 'PDF, PNG, JPG, ZIP, MP4, WebM, MOV' : 'PDF, DOC, DOCX, PNG, JPG, ZIP'}.`;
   if (isVideoMime(mime) && target.kind !== 'prototype') return 'Videos can only be attached as the Working Prototype.';
-  if (target.kind === 'signature' && !SIGNATURE_MIME.has(mime)) return 'The signature must be a PDF, PNG or JPG file.';
+  if ((mime === 'application/msword' || mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') && target.kind !== 'document') {
+    return 'Word files (.doc, .docx) can only be uploaded under Supporting Documents.';
+  }
+  if (target.kind === 'signature' && !SIGNATURE_MIME.has(mime)) return 'The signature must be a PNG or JPG image.';
   if (file.size <= 0) return `"${file.name}" is empty.`;
   if (file.size > MAX_ATTACHMENT_BYTES) return `"${file.name}" exceeds the 25 MB limit.`;
   return null;
@@ -541,8 +546,9 @@ export function validateStep(form: FormState, step: number, pending: PendingFile
       if (!inv.lastName.trim()) e[`inventor-${i}-lastName`] = 'Last name is required';
       if (!inv.email.trim()) e[`inventor-${i}-email`] = 'Email is required';
       else if (!EMAIL_RE.test(inv.email.trim())) e[`inventor-${i}-email`] = 'Enter a valid email address';
-      if (!inv.mobile.trim()) e[`inventor-${i}-mobile`] = 'Mobile number is required';
-      else if (!/^\+?[0-9][0-9\s-]{6,18}$/.test(inv.mobile.trim())) e[`inventor-${i}-mobile`] = 'Enter a valid mobile number';
+      const digitsOnly = inv.mobile.replace(/^\+\d{1,4}\s*/, '').replace(/\D/g, '');
+      if (!digitsOnly) e[`inventor-${i}-mobile`] = 'Mobile number is required';
+      else if (digitsOnly.length !== 10) e[`inventor-${i}-mobile`] = 'Mobile number must be exactly 10 digits';
       const hasSignature = inv.signature !== null || pending.some((p) => p.target.kind === 'signature' && p.target.inventorId === inv.id);
       if (!hasSignature) e[`inventor-${i}-signature`] = 'Signature upload is required';
       // Every form needs each inventor's postal address and nationality.
@@ -566,7 +572,7 @@ export function validateStep(form: FormState, step: number, pending: PendingFile
   }
   if (step === 2) {
     if (!form.title.trim()) e.title = 'Title is required';
-    else if (form.title.trim().length > 512) e.title = 'Title must be 512 characters or fewer';
+    else if (form.title.trim().length > 500) e.title = 'Title must be 500 characters or fewer';
     if (!(MODE_OF_FILING_OPTIONS as readonly string[]).includes(form.modeOfFiling)) e.modeOfFiling = 'Mode of filing is required';
     if (!form.sourceOfInvention) e.sourceOfInvention = 'Source is required';
     if (!form.inventionRelatedTo) e.inventionRelatedTo = 'Select Product, Process or Both';

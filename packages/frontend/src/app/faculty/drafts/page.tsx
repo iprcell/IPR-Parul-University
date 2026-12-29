@@ -29,7 +29,7 @@ export default function FacultyDraftsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const columns = [
-    { key: 'title', header: 'Draft Title', className: 'min-w-[14rem]', render: (d: DisclosureListItemDto) => <span className="font-bold text-gray-900">{d.title}</span> },
+    { key: 'title', header: 'Draft Title', className: 'min-w-[14rem]', render: (d: DisclosureListItemDto) => <span className="font-bold text-gray-900 uppercase">{d.title}</span> },
     { key: 'updatedAt', header: 'Last Modified', className: 'w-36 text-xs text-gray-500', render: (d: DisclosureListItemDto) => new Date(d.updatedAt).toLocaleDateString() },
     {
       key: 'actions',

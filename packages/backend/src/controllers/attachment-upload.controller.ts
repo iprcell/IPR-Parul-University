@@ -15,9 +15,11 @@ import { ScannerUnavailableError } from '../services/antivirus/antivirus-engine.
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_FILE_SIZE_BYTES = 26214400; // 25 MB
 
-const ALLOWED_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.zip']);
+const ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.png', '.jpg', '.jpeg', '.zip']);
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'image/png',
   'image/jpeg',
   'application/zip',
@@ -34,6 +36,8 @@ const VIDEO_MIME_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime'])
  */
 export function documentBytesMatchExtension(buf: Buffer, ext: string): boolean {
   if (ext === '.pdf') return buf.subarray(0, 1024).includes('%PDF-', 0, 'latin1');
+  if (ext === '.doc') return buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]));
+  if (ext === '.docx') return buf.length > 30 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04 && buf.includes(Buffer.from('word/'));
   if (ext === '.png') return buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   if (ext === '.jpg' || ext === '.jpeg') return buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
   if (ext === '.zip') return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && [[3, 4], [5, 6], [7, 8]].some(([x, y]) => buf[2] === x && buf[3] === y);
