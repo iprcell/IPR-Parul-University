@@ -27,7 +27,8 @@ import {
   Building,
   Menu,
   X,
-  LogOut
+  LogOut,
+  Mail
 } from 'lucide-react';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { AppFooter } from './AppFooter';
@@ -73,6 +74,7 @@ export function PortalShell({
 }: PortalShellProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [logoutError, setLogoutError] = useState<string>('');
   const [loggingOut, setLoggingOut] = useState(false);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
@@ -204,17 +206,12 @@ export function PortalShell({
       { name: 'Dashboard', href: '/admin', icon: Layers, section: 'Overview' },
       { name: 'Inventions', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
       { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },
-      { name: 'Notifications', href: '/admin/notifications', icon: Bell, section: 'IPR Operations' },
-      { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'IPR Operations' },
-      { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'IPR Operations' },
+      { name: 'Audit Logs & Reports', href: '/admin/audit-reports', icon: History, section: 'IPR Operations' },
       { name: 'Analytics', href: '/admin/analytics', icon: BarChart3, section: 'IPR Operations' },
       { name: 'Leaderboard', href: '/admin/leaderboard', icon: Award, section: 'IPR Operations' },
       { name: 'Users', href: '/admin/users', icon: Users, section: 'Management' },
-      { name: 'Authorized Signatory', href: '/admin/legal', icon: Scale, section: 'Management' },
       { name: 'Institutes', href: '/admin/institutes', icon: Building, section: 'Management' },
       { name: 'Patent Agent', href: '/admin/agent-profile', icon: User, section: 'Management' },
-      { name: 'Resources & Policies', href: '/admin/library', icon: Library, section: 'Management' },
-      { name: 'Support', href: '/admin/support', icon: LifeBuoy, section: 'Management' },
       { name: 'My Profile', href: '/admin/profile', icon: User, section: 'Management' }
     ]
   };
@@ -254,7 +251,9 @@ export function PortalShell({
       }
       const isActive =
         currentPath === item.href ||
-        (item.href === '/admin' && currentPath === '/admin/dashboard');
+        (item.href === '/admin' && currentPath === '/admin/dashboard') ||
+        (item.href === '/admin/audit-reports' &&
+          (currentPath === '/admin/audit' || currentPath === '/admin/reports'));
       const Icon = item.icon;
 
       return (
@@ -354,16 +353,15 @@ export function PortalShell({
               </span>
             )}
 
-            {supportHref && (
-              <Link
-                href={supportHref}
-                title="Help & Support"
-                aria-label="Help and support"
-                className="hidden rounded-full p-2 text-gray-500 hover:bg-canvas-sand hover:text-brand sm:inline-flex"
-              >
-                <HelpCircle className="h-5 w-5" />
-              </Link>
-            )}
+            <button
+              type="button"
+              onClick={() => setSupportModalOpen(true)}
+              title="Help & Support"
+              aria-label="Help and support"
+              className="hidden rounded-full p-2 text-gray-500 hover:bg-canvas-sand hover:text-brand sm:inline-flex"
+            >
+              <HelpCircle className="h-5 w-5" />
+            </button>
 
             <NotificationBell role={role} enabled={Boolean(isBackendConnected)} />
 
@@ -446,11 +444,83 @@ export function PortalShell({
               {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
             </div>
 
+            {role === 'Administrator' && (currentPath === '/admin/audit' || currentPath === '/admin/reports') && (
+              <div className="flex items-center gap-2 border-b border-canvas-line">
+                <Link
+                  href="/admin/audit"
+                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition ${
+                    currentPath === '/admin/audit'
+                      ? 'border-brand text-brand'
+                      : 'border-transparent text-gray-500 hover:text-gray-800'
+                  }`}
+                >
+                  <History className="h-4 w-4" />
+                  <span>Audit Logs</span>
+                </Link>
+                <Link
+                  href="/admin/reports"
+                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition ${
+                    currentPath === '/admin/reports'
+                      ? 'border-brand text-brand'
+                      : 'border-transparent text-gray-500 hover:text-gray-800'
+                  }`}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  <span>Reports</span>
+                </Link>
+              </div>
+            )}
+
             <div className="min-w-0 space-y-6">{children}</div>
           </main>
-          <AppFooter />
+          {role !== 'Administrator' && !currentPath.startsWith('/admin') && <AppFooter />}
         </div>
       </div>
+
+      {supportModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="support-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          onClick={() => setSupportModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Close assistance dialog"
+              onClick={() => setSupportModalOpen(false)}
+              className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-400 shadow-sm transition hover:bg-gray-100 hover:text-gray-600"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-rose-50">
+              <Mail className="h-8 w-8 text-brand" />
+            </div>
+
+            <h2
+              id="support-modal-title"
+              className="text-2xl font-black tracking-tight text-gray-900"
+            >
+              NEED ASSISTANCE?
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-gray-500">
+              For any queries or technical issues, please contact our support team.
+            </p>
+
+            <a
+              href="mailto:iprcell@paruluniversity.ac.in"
+              className="mt-8 inline-flex w-full items-center justify-center rounded-2xl bg-brand px-6 py-4 text-xs font-extrabold uppercase tracking-widest text-white shadow-sm transition hover:bg-brand-hover"
+            >
+              IPRCELL@PARULUNIVERSITY.AC.IN
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

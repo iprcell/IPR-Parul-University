@@ -171,28 +171,34 @@ export default function AdminDashboardPage() {
 
   const recentActivity = metrics?.summary.recentActivity ?? [];
 
-  const subtitleText = user
-    ? `Administrator Portal / Overview / Dashboard • Welcome, ${user.fullName || user.email}`
-    : loading
-      ? 'Administrator Portal / Overview / Dashboard • Loading session...'
-      : 'Administrator Portal / Overview / Dashboard';
+  const subtitleText = 'Annual Patent Performance Tracker';
+  const currentYear = new Date().getFullYear();
 
   return (
     <PortalShell
       role="Administrator"
       currentPath="/admin"
-      title="Administrator Dashboard"
+      title={user ? `Hello, ${user.fullName || user.email}` : 'Hello'}
       subtitle={subtitleText}
       isBackendConnected={isBackendConnected}
       user={user}
       actions={
-        <Link
-          href="/admin/disclosures"
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition focus:outline-none focus:ring-2 focus:ring-rose-500"
-        >
-          <UserCheck className="w-4 h-4" />
-          <span>Submitted Disclosures</span>
-        </Link>
+        <div className="inline-flex items-center gap-3 px-4 py-2 bg-white border border-gray-200 rounded-xl shadow-sm">
+          <span className="text-[10px] font-bold tracking-wider uppercase text-gray-500 leading-tight">
+            ARCHIVE<br />YEAR
+          </span>
+          <select
+            aria-label="Archive year"
+            defaultValue={String(currentYear)}
+            className="text-sm font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer pr-1"
+          >
+            <option value="all">All Years</option>
+            {[0, 1, 2, 3, 4, 5].map((offset) => {
+              const yr = currentYear - offset;
+              return <option key={yr} value={String(yr)}>{yr}</option>;
+            })}
+          </select>
+        </div>
       }
     >
       {/* Error State */}
@@ -366,69 +372,112 @@ export default function AdminDashboardPage() {
 
       {/* Operational Overview */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Recent Disclosure Activity */}
-        <section className="xl:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-            <div>
-              <h2 className="text-base font-bold text-gray-900">Recent Disclosure Activity</h2>
-              <p className="text-xs text-gray-500">Latest institutional disclosure records from PostgreSQL</p>
-            </div>
+        {/* Recent Applications */}
+        <section className="xl:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
+            <h2 className="text-lg font-bold text-gray-900 font-serif">Recent Applications</h2>
             <Link
               href="/admin/disclosures"
-              className="text-xs font-semibold text-rose-600 hover:text-rose-800 flex items-center gap-1 py-1 focus:outline-none focus:ring-2 focus:ring-rose-500 rounded"
+              className="text-[11px] font-bold tracking-wider uppercase text-brand hover:text-brand-hover flex items-center gap-1 py-1 focus:outline-none focus:ring-2 focus:ring-rose-500 rounded"
             >
-              <span>View Disclosures</span>
+              <span>VIEW ARCHIVE</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {loading ? (
-            <div className="py-10 text-center text-xs text-gray-500" data-testid="admin-disclosures-loading">
-              Loading disclosure activity...
+            <div className="py-16 text-center text-xs text-gray-500" data-testid="admin-disclosures-loading">
+              Loading recent applications...
             </div>
           ) : loadError ? (
-            <div className="py-8 text-center text-xs text-rose-700">
-              Unable to load recent disclosures.
+            <div className="py-16 text-center text-xs text-rose-700">
+              Unable to load recent applications.
             </div>
           ) : recentActivity.length === 0 ? (
-            <div className="py-8 text-center text-xs text-gray-400" data-testid="admin-disclosures-empty">
+            <div className="py-16 text-center text-xs text-gray-400" data-testid="admin-disclosures-empty">
               No institutional disclosures have been created yet.
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
-              {recentActivity.slice(0, 5).map((disc) => (
-                <div
-                  key={disc.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-gray-400 font-semibold">
-                        {disc.trackingNumber || 'DRAFT-PENDING'}
-                      </span>
-                      <StatusBadge status={disc.status} size="sm" />
-                    </div>
-                    <p className="font-bold text-gray-900 text-sm truncate uppercase">{disc.title}</p>
-                  </div>
-                  <div className="shrink-0">
-                    <Link
-                      href={`/admin/disclosures/${encodeURIComponent(disc.id)}`}
-                      className="inline-block px-3 py-1.5 font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
-                    >
-                      Open
-                    </Link>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-gray-100 bg-gray-50/60 text-[10px] font-bold tracking-wider uppercase text-gray-400">
+                    <th className="px-6 py-3">PATENT ID</th>
+                    <th className="px-4 py-3">TITLE</th>
+                    <th className="px-4 py-3">LEAD INVENTOR</th>
+                    <th className="px-4 py-3">DATE</th>
+                    <th className="px-6 py-3 text-right">STATUS</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {recentActivity.slice(0, 6).map((disc) => (
+                    <tr key={disc.id} className="hover:bg-gray-50/70 transition">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <Link
+                          href={`/admin/disclosures/${encodeURIComponent(disc.id)}`}
+                          className="font-mono font-bold text-brand hover:underline"
+                        >
+                          {disc.trackingNumber || 'DRAFT-PENDING'}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-4 font-semibold text-gray-900 max-w-[260px] truncate">
+                        <Link
+                          href={`/admin/disclosures/${encodeURIComponent(disc.id)}`}
+                          className="hover:text-brand transition"
+                        >
+                          {disc.title}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-4 text-gray-600 whitespace-nowrap">
+                        {'—'}
+                      </td>
+                      <td className="px-4 py-4 text-gray-600 whitespace-nowrap">
+                        {disc.createdAt
+                          ? new Date(disc.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                          : '—'}
+                      </td>
+                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                        <StatusBadge status={disc.status} size="sm" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
 
-        {/* Right: leaderboard, with the calendar beneath it */}
-        <div className="space-y-6">
-          <LeaderboardWidget role="Administrator" />
+        {/* Right: Calendar */}
+        <div className="min-w-0">
           <CalendarWidget role="Administrator" />
         </div>
+      </div>
+
+      {/* Bottom 3-Column Leaderboards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[
+          { title: 'Institute Leaderboard', href: '/admin/leaderboard' },
+          { title: 'Staff Leaderboard', href: '/admin/leaderboard' },
+          { title: 'Student Leaderboard', href: '/admin/leaderboard' }
+        ].map((board) => (
+          <section
+            key={board.title}
+            className="bg-white rounded-2xl border border-canvas-line shadow-sm p-5 flex flex-col justify-between gap-4 min-h-[140px]"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-gray-900 font-serif">{board.title}</h2>
+              <Link
+                href={board.href}
+                className="text-[10px] font-bold tracking-wider uppercase text-gray-400 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-md transition"
+              >
+                TOP 3
+              </Link>
+            </div>
+            <div className="py-4 text-center text-xs text-gray-400">
+              No data available
+            </div>
+          </section>
+        ))}
       </div>
     </PortalShell>
   );
